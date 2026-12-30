@@ -3,6 +3,16 @@ const path = require('path');
 const fs = require('fs');
 
 const VIDEO_EXT = new Set(['.mp4','.mkv','.webm','.m4v','.mov','.avi','.ogv','.ogg','.mp3','.m4a','.flac','.wav','.opus','.ts']);
+const media = require('./media');
+const guard = require('./guard');
+guard.harden();
+const isMedia = (f) => {
+  const e = path.extname(f).toLowerCase();
+  if (!VIDEO_EXT.has(e)) return false;
+  const bad = guard.disguised(f);
+  if (bad) { guard.warn(f, bad); return false; }
+  return e !== '.ts' || media.isMpegTs(f);
+};
 const EXT_LIST = [...VIDEO_EXT].map(e => e.slice(1));
 let win, tray = null, quitting = false;
 const store = require('./store');
@@ -25,13 +35,13 @@ function expand(paths, recursive = true) {
   const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   const walk = (p) => {
     let st; try { st = fs.statSync(p); } catch { return; }
-    if (!st.isDirectory()) { if (VIDEO_EXT.has(path.extname(p).toLowerCase())) out.push(p); return; }
+    if (!st.isDirectory()) { if (isMedia(p)) out.push(p); return; }
     let items; try { items = fs.readdirSync(p, { withFileTypes: true }); } catch { return; }
     items.sort((a, b) => collator.compare(a.name, b.name));
     for (const it of items) {
       const full = path.join(p, it.name);
       if (it.isDirectory()) { if (recursive) walk(full); }
-      else if (VIDEO_EXT.has(path.extname(it.name).toLowerCase())) out.push(full);
+      else if (isMedia(full)) out.push(full);
     }
   };
   paths.forEach(walk);
@@ -179,6 +189,44 @@ ipcMain.handle('pick-sub', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Phu de', extensions: ['srt', 'vtt'] }] });
   return r.canceled ? null : readText(r.filePaths[0]);
 });
+/* ---------------- Bang dieu khien mini ---------------- */
+let beforeMini = null;
+ipcMain.on('mini', (_e, on) => {
+  if (!win) return;
+  if (on && !beforeMini) {
+    beforeMini = { max: win.isMaximized(), onTop: win.isAlwaysOnTop() };
+    win.setFullScreen(false);
+    if (beforeMini.max) win.unmaximize();
+    beforeMini.bounds = win.getBounds();
+    win.setMinimumSize(360, 150);
+    win.setContentSize(400, 150);
+    win.setAlwaysOnTop(true);
+  } else if (!on && beforeMini) {
+    win.setMinimumSize(480, 320);
+    win.setBounds(beforeMini.bounds);
+    if (beforeMini.max) win.maximize();
+    win.setAlwaysOnTop(beforeMini.onTop);
+    beforeMini = null;
+  }
+});
+
+/* ---------------- .m3u ---------------- */
+const M3U = [{ name: 'Playlist', extensions: ['m3u8', 'm3u'] }];
+ipcMain.handle('m3u-import', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: M3U });
+  if (r.canceled) return null;
+  const f = r.filePaths[0];
+  if (guard.tooBig(f, 5)) throw new Error('m3u qua lon');
+  return { name: path.parse(f).name, items: media.parseM3u(await fs.promises.readFile(f, 'utf8'), path.dirname(f), VIDEO_EXT) };
+});
+ipcMain.handle('m3u-export', async (_e, name, items) => {
+  const safe = String(name).replace(/[<>:"/\\|?*]/g, '_') || 'playlist';
+  const r = await dialog.showSaveDialog(win, { defaultPath: safe + '.m3u8', filters: M3U });
+  if (r.canceled) return false;
+  await fs.promises.writeFile(r.filePath, media.toM3u(items), 'utf8');
+  return true;
+});
+
 ipcMain.handle('expand', (_e, paths, recursive) => expand(paths, recursive));
 ipcMain.handle('find-sub', (_e, file) => {
   const base = file.slice(0, file.length - path.extname(file).length);
@@ -189,6 +237,7 @@ ipcMain.on('always-on-top', (_e, v) => win && win.setAlwaysOnTop(!!v));
 ipcMain.on('set-title', (_e, t) => win && win.setTitle(t));
 
 function readText(p) {
+  if (guard.tooBig(p, 10)) return null;
   const buf = fs.readFileSync(p);
   let text = buf.toString('utf8');
   if (text.includes('\uFFFD')) text = buf.toString('latin1');

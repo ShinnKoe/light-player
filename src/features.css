@@ -23,3 +23,13 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px}dt{color:var(--dim)}
 #plHint{color:var(--dim);padding-top:12px}
 #list li.cur{background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .box label .row{flex:none;flex-wrap:nowrap;margin:0}
+
+/* phu de nhich len khi thanh dieu khien dang hien */
+video::-webkit-media-text-track-container{transition:transform .2s}
+#stage:not(.idle) video::-webkit-media-text-track-container{transform:translateY(-84px)}
+#mini{display:none;position:fixed;inset:0;z-index:9;background:var(--panel);padding:10px 12px;flex-direction:column;justify-content:space-between;cursor:default}
+body.mini #mini{display:flex}
+#mini .row{display:flex;align-items:center;gap:8px}
+#mArt{width:64px;height:36px;flex:none;border-radius:5px;background:var(--bg) center/cover;display:flex;align-items:center;justify-content:center;color:var(--dim)}
+#mName{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mSeek{width:100%}#mVol{flex:1;min-width:0}#mini input{accent-color:var(--acc)}

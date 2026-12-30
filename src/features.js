@@ -147,6 +147,37 @@ $('#plAll').onclick=()=>list.length?plAddPaths(list.map(x=>x.path)):toast('Danh 
 $('#plFiles').onclick=async()=>{const f=await api.pickFiles();if(f.length)plAddPaths(await api.expand(f,true))};
 $('#plPlay').onclick=()=>{if(cur.items.length){closeModals();openPaths(cur.items,false)}};
 
+/* ---------- bang mini ---------- */
+let mini=false;
+function setMini(on){mini=on;closeModals();hoverStop();resetPv();
+  if(on){if(document.fullscreenElement)document.exitFullscreen();if(document.pictureInPictureElement)document.exitPictureInPicture()}
+  document.body.classList.toggle('mini',on);api.mini(on);drawMini()}
+function drawMini(){
+  if(!mini)return;
+  const it=list[idx];
+  $('#mName').textContent=it?it.name:'Chưa có bài';$('#mName').title=it?it.name:'';
+  if(it&&!it.th&&!it.fail&&!it.q){it.vis=it.q=true;thQ.push(it);thPump()}
+  $('#mArt').style.backgroundImage=it?.th?`url("${it.th}")`:'';$('#mArt').textContent=it?.th?'':'♪';
+  $('#mPlay').textContent=v.paused?'▶':'⏸';$('#mVol').value=level*100;
+  $('#mSeek').value=v.duration?v.currentTime/v.duration*1000:0;
+}
+setInterval(drawMini,500);
+for(const t of ['play','pause','loadedmetadata'])v.addEventListener(t,drawMini);
+$('#bMini').onclick=()=>setMini(true);$('#mFull').onclick=()=>setMini(false);
+$('#mPrev').onclick=prev;$('#mNext').onclick=()=>next(false);$('#mPlay').onclick=togglePlay;
+$('#mVol').oninput=e=>setVol(e.target.value/100);
+$('#mSeek').oninput=e=>{if(v.duration)v.currentTime=e.target.value/1000*v.duration};
+for(const t of ['click','dblclick','wheel'])$('#mini').addEventListener(t,e=>e.stopPropagation());
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='u'&&!e.ctrlKey&&!e.altKey&&!modalOpen()&&e.target.type!=='text'&&e.target.type!=='search')setMini(!mini)});
+
+/* ---------- .m3u ---------- */
+$('#plImport').onclick=async()=>{
+  try{const r=await api.m3uImport();if(!r)return;
+    if(!r.items.length)return toast('File .m3u không có video/nhạc trên máy');
+    cur={name:r.name,description:'',items:r.items};await plWrite();toast('Đã nhập '+r.items.length+' mục')}
+  catch{toast('Không đọc được file .m3u')}};
+$('#plExport').onclick=async()=>{try{if(await api.m3uExport(cur.name,cur.items))toast('Đã xuất .m3u')}catch{toast('Không ghi được file .m3u')}};
+
 /* ---------- phien truoc + khoi dong ---------- */
 let ready=false;
 function saveSession(){if(ready)api.setSession({paths:list.map(x=>x.path),current:list[idx]?.path||null,time:v.currentTime||0})}

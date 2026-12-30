@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>LightPlayer</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src file: blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src file: blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <style>
 :root{color-scheme:dark}
 :root{--bg:#0e0f11;--panel:#16181c;--line:#262a30;--fg:#e7e9ec;--dim:#8b929c;--acc:#5ec8e5}
@@ -67,7 +67,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
   <div class="modal" id="mSet"><div class="box" role="dialog" aria-label="Cài đặt">
    <header><b>Cài đặt</b><button data-close>✕</button></header><div class="body">
    <h3>Đang xem</h3>
-   <div class="row"><button id="bAB">Lặp đoạn A-B</button><button id="bSub">Nạp phụ đề</button><button id="bShot">Chụp khung hình</button><button id="bShuf">Ngẫu nhiên: tắt</button><button id="bRep">Lặp: tắt</button><button id="bSide">Ẩn/hiện danh sách</button></div>
+   <div class="row"><button id="bAB">Lặp đoạn A-B</button><button id="bSub">Nạp phụ đề</button><button id="bShot">Chụp khung hình</button><button id="bShuf">Ngẫu nhiên: tắt</button><button id="bRep">Lặp: tắt</button><button id="bMini">Bảng mini</button><button id="bSide">Ẩn/hiện danh sách</button></div>
    <label>Tốc độ<select id="speed"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option><option>3</option></select></label>
    <label>Hẹn giờ tắt<select id="sleep"><option value="0">Tắt</option><option value="15">15 phút</option><option value="30">30 phút</option><option value="60">60 phút</option><option value="end">Hết bài này</option></select></label>
    <h3>Phát</h3>
@@ -92,21 +92,26 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
    <div id="hkList"></div>
    <h3>Đặt lại</h3>
    <div class="row"><button id="bReset">Đặt lại toàn bộ cài đặt</button></div>
-   <h3>Phím tắt trong app</h3><dl><dt>Space / K</dt><dd>Phát, tạm dừng</dd><dt>← →</dt><dd>Tua (giữ Shift: gấp 3)</dd><dt>↑ ↓</dt><dd>Âm lượng</dd><dt>M</dt><dd>Tắt tiếng</dd><dt>F</dt><dd>Toàn màn hình</dd><dt>N / P</dt><dd>Bài sau, trước</dd><dt>[ ] \</dt><dd>Tốc độ</dd><dt>, .</dt><dd>Từng khung hình</dd><dt>A</dt><dd>Lặp A-B</dd><dt>S</dt><dd>Chụp hình</dd><dt>I</dt><dd>Hình trong hình</dd><dt>B</dt><dd>Chạy nền</dd><dt>L</dt><dd>Danh sách đang phát</dd><dt>T</dt><dd>Luôn trên cùng</dd><dt>C</dt><dd>Nạp phụ đề</dd><dt>O / Ctrl+O</dt><dd>Mở file, thư mục</dd><dt>Ctrl+W</dt><dd>Thoát</dd></dl>
+   <h3>Phím tắt trong app</h3><dl><dt>Space / K</dt><dd>Phát, tạm dừng</dd><dt>← →</dt><dd>Tua (giữ Shift: gấp 3)</dd><dt>↑ ↓</dt><dd>Âm lượng</dd><dt>M</dt><dd>Tắt tiếng</dd><dt>F</dt><dd>Toàn màn hình</dd><dt>N / P</dt><dd>Bài sau, trước</dd><dt>[ ] \</dt><dd>Tốc độ</dd><dt>, .</dt><dd>Từng khung hình</dd><dt>A</dt><dd>Lặp A-B</dd><dt>S</dt><dd>Chụp hình</dd><dt>I</dt><dd>Hình trong hình</dd><dt>U</dt><dd>Bảng mini</dd><dt>B</dt><dd>Chạy nền</dd><dt>L</dt><dd>Danh sách đang phát</dd><dt>T</dt><dd>Luôn trên cùng</dd><dt>C</dt><dd>Nạp phụ đề</dd><dt>O / Ctrl+O</dt><dd>Mở file, thư mục</dd><dt>Ctrl+W</dt><dd>Thoát</dd></dl>
   </div></div></div>
   <div class="modal" id="mPl"><div class="box wide" role="dialog" aria-label="Playlist">
    <header><b>Playlist</b><button data-close>✕</button></header>
-   <div class="pl"><nav><button id="plNew">Tạo playlist</button><ul id="plNames"></ul></nav>
+   <div class="pl"><nav><button id="plNew">Tạo playlist</button><button id="plImport">Nhập .m3u</button><ul id="plNames"></ul></nav>
    <div class="body">
     <p id="plHint">Chưa chọn playlist. Bấm “Tạo playlist” để bắt đầu.</p>
     <div id="plEdit" hidden>
      <input id="plName" placeholder="Tên playlist" maxlength="80"><textarea id="plDesc" placeholder="Mô tả (tùy chọn)" rows="2" maxlength="500"></textarea>
-     <div class="row"><button id="plSave">Lưu tên và mô tả</button><button id="plPlay">Phát</button><button id="plDel">Xóa playlist</button></div>
+     <div class="row"><button id="plSave">Lưu tên và mô tả</button><button id="plPlay">Phát</button><button id="plExport">Xuất .m3u</button><button id="plDel">Xóa playlist</button></div>
      <div class="row" id="plAdd"><button id="plCur">Thêm video đang xem</button><button id="plAll">Thêm cả danh sách</button><button id="plFiles">Thêm file…</button></div>
      <ol id="plItems"></ol>
     </div>
    </div></div>
   </div></div>
+  <div id="mini">
+   <div class="row"><div id="mArt">♪</div><div id="mName">Chưa có bài</div></div>
+   <input id="mSeek" type="range" min="0" max="1000" value="0" aria-label="Thời lượng">
+   <div class="row"><button id="mPrev">⏮</button><button id="mPlay">▶</button><button id="mNext">⏭</button><input id="mVol" type="range" min="0" max="200" aria-label="Âm lượng"><button id="mFull" title="Mở lại cửa sổ (U)">⤢</button></div>
+  </div>
   <div id="bar">
    <div id="pvbox"><canvas id="pvc" width="160" height="90"></canvas><b id="pvt"></b></div>
    <div id="seekwrap"><div id="buf"></div><div id="ab"></div><input id="seek" type="range" min="0" max="1000" value="0"></div>

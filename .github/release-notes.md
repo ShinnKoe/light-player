@@ -1,5 +1,10 @@
-## Có gì mới trong 1.2.1
+## Có gì mới trong 1.3.0
 
+- Chặn file đội lốt video/nhạc và siết bảo mật app
+- Bảng điều khiển mini (phím `U`)
+- Nhập / xuất playlist `.m3u`
+- Phụ đề tự nhích lên khi thanh điều khiển hiện
+- Không còn nhận nhầm file TypeScript `.ts` là video
 - Phím tắt toàn hệ thống, dùng được cả khi ở ngoài app
 - Tự gán phím tắt ngay trong Cài đặt
 - Nút đặt lại cài đặt về mặc định, gồm cả phím tắt

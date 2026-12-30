@@ -16,6 +16,8 @@ Bộ cài chưa có chữ ký số nên Windows SmartScreen có thể cảnh bá
 - **Chạy nền** ở khay hệ thống, điều khiển bằng menu khay hoặc phím media.
 - Nhớ vị trí đang xem, mở lại phiên trước, hẹn giờ tắt.
 - Phụ đề `.srt` / `.vtt`: chỉnh cỡ chữ, màu, nền, độ trễ.
+- **Bảng mini** (phím `U`): cửa sổ nhỏ luôn trên cùng để nghe nhạc.
+- Nhập / xuất playlist `.m3u`, `.m3u8`.
 - Tốc độ 0.25x đến 4x, lặp đoạn A-B, tua từng khung hình, âm lượng tới 200%.
 - Preview trên thanh tua, thumbnail, chụp khung hình, hình trong hình, luôn trên cùng.
 
@@ -53,6 +55,12 @@ Dùng được cả khi ở ngoài app, đổi hoặc tắt trong **Cài đặt*
 | `Ctrl+Alt+PageUp` / `PageDown` | Tăng / giảm âm lượng |
 | `Ctrl+Alt+M` | Tắt / bật tiếng |
 | `Ctrl+Alt+B` | Ẩn xuống nền / mở lại |
+
+## Bảo vệ
+
+- File đuôi video/nhạc nhưng thật ra là chương trình, script hay file nén sẽ bị chặn và cảnh báo.
+- Chặn chuyển trang, mở cửa sổ mới, xin quyền; bản cài không cho dùng `LightPlayer.exe` để chạy mã.
+- Đây không phải phần mềm diệt virus và không chặn được file khai thác lỗi bộ giải mã.
 
 ## Dữ liệu
 

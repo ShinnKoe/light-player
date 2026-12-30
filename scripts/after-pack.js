@@ -3,6 +3,7 @@
 // de khong phai tai winCodeSign (hay loi symlink khi khong co quyen admin / Developer Mode).
 const path = require('path');
 const rcedit = require('rcedit');
+const { flipFuses, FuseVersion, FuseV1Options } = require('@electron/fuses');
 
 exports.default = async function afterPack(ctx) {
   if (ctx.electronPlatformName !== 'win32') return;
@@ -16,4 +17,13 @@ exports.default = async function afterPack(ctx) {
     }
   });
   console.log('  • da nhung icon vao ' + path.basename(exe));
+  // Khong cho dung LightPlayer.exe de chay ma tuy y
+  await flipFuses(exe, {
+    version: FuseVersion.V1,
+    [FuseV1Options.RunAsNode]: false,
+    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+    [FuseV1Options.EnableNodeCliInspectArguments]: false,
+    [FuseV1Options.OnlyLoadAppFromAsar]: true
+  });
+  console.log('  • da khoa fuses');
 };
