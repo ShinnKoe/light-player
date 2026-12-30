@@ -9,7 +9,7 @@ function setBg(on){
   if(on){closeModals();hoverStop();resetPv();if(document.pictureInPictureElement)document.exitPictureInPicture();if(document.fullscreenElement)document.exitFullscreen()}
   else thPump();
 }
-api.onCommand(c=>({toggle:togglePlay,prev,next:()=>next(false),bg:()=>setBg(true),fg:()=>setBg(false)})[c]?.());
+api.onCommand(c=>({toggle:togglePlay,prev,next:()=>next(false),volUp:()=>setVol(level+.05),volDown:()=>setVol(level-.05),mute:()=>{v.muted=!v.muted},bg:()=>setBg(true),fg:()=>setBg(false)})[c]?.());
 
 /* ---------- phim media ---------- */
 function mediaInfo(it){navigator.mediaSession.metadata=new MediaMetadata({title:it.name,artist:'LightPlayer'})}
@@ -34,12 +34,13 @@ function applySettings(){
   $('#cue').textContent=`video::cue{font-size:${+S.subSize}%;color:${S.subColor};background:${S.subBg?'rgba(0,0,0,.75)':'transparent'};text-shadow:0 0 4px #000}`;
   api.alwaysOnTop(S.onTop);
   if(!S.pvSeek)resetPv(); if(!S.pvList)hoverStop();
-  $('#shotDir').textContent=S.shotDir||'Chỉ chép vào clipboard';
+  $('#shotDir').textContent=S.shotDir||'Thư mục screenshots trong dữ liệu app';
 }
-function saveSettings(){api.setSettings(S);applySettings()}
+function saveSettings(){api.setSettings(S);applySettings();applyHotkeys()}
+function fillSettings(){document.querySelectorAll('[data-s]').forEach(el=>{
+  if(el.type==='checkbox')el.checked=S[el.dataset.s];else el.value=S[el.dataset.s]})}
 document.querySelectorAll('[data-s]').forEach(el=>{
   const k=el.dataset.s,box=el.type==='checkbox';
-  if(box)el.checked=S[k];else el.value=S[k];
   el.onchange=()=>{S[k]=box?el.checked:(k==='step'||k==='speed'?+el.value:el.value);
     if(k==='speed')setSpeed(S.speed);saveSettings()};
 });
@@ -51,8 +52,61 @@ document.addEventListener('keydown',e=>{
 });
 $('#bShotDir').onclick=async()=>{const d=await api.pickDir();if(d){S.shotDir=d;saveSettings()}};
 $('#bShotOff').onclick=()=>{S.shotDir='';saveSettings()};
+$('#bShotOpen').onclick=()=>api.openShots();
 $('#bThumb').onclick=async()=>{await api.thumbClear();list.forEach(it=>{it.th=null;it.fail=false});render();toast('Đã xóa cache thumbnail')};
 $('#bData').onclick=()=>api.openData();
+
+/* ---------- phim tat toan he thong ---------- */
+const HK={toggle:'Phát / tạm dừng',next:'Bài sau',prev:'Bài trước',volUp:'Tăng âm lượng',volDown:'Giảm âm lượng',mute:'Tắt / bật tiếng',bg:'Ẩn xuống nền / mở lại'};
+let capturing=null,hkFailed=[];
+const keyText=k=>k?k.replace('Control','Ctrl').replace(/\+/g,' + '):'Chưa đặt';
+function drawHotkeys(){
+  $('#hkList').replaceChildren(...Object.entries(HK).map(([a,name])=>{
+    const row=document.createElement('label'),txt=document.createElement('span'),b=document.createElement('button');
+    txt.textContent=name;
+    if(hkFailed.includes(a)){const s=document.createElement('small');s.textContent='Tổ hợp này đang bị phần mềm khác chiếm';s.style.color='#ff8b8b';txt.append(s)}
+    b.textContent=capturing===a?'Nhấn tổ hợp phím…':keyText(S.hotkeys[a]);b.className=capturing===a?'on':'';
+    b.onclick=e=>{e.preventDefault();capturing=a;api.hotkeysPause();drawHotkeys()};
+    row.append(txt,b);return row}));
+}
+async function applyHotkeys(){capturing=null;hkFailed=await api.hotkeysApply();drawHotkeys()}
+function accel(e){
+  const c=e.code,named=['Space','PageUp','PageDown','Home','End','Insert','Delete','Tab','Enter'];
+  const sym={Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Comma:',',Period:'.',Slash:'/',Backslash:'\\',Semicolon:';',Quote:"'",Backquote:'`'};
+  const key=/^Key[A-Z]$/.test(c)?c[3]:/^Digit\d$/.test(c)?c[5]:/^Numpad\d$/.test(c)?'num'+c[6]:/^F\d+$/.test(c)||named.includes(c)?c:/^Arrow/.test(c)?c.slice(5):sym[c];
+  if(!key||!(e.ctrlKey||e.altKey))return null;
+  return [e.ctrlKey&&'Control',e.altKey&&'Alt',e.shiftKey&&'Shift',key].filter(Boolean).join('+');
+}
+window.addEventListener('keydown',e=>{
+  if(!capturing)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(['Control','Alt','Shift','Meta','AltGraph'].includes(e.key))return;
+  if(e.key==='Escape')return applyHotkeys();
+  if(e.key==='Backspace'&&!e.ctrlKey&&!e.altKey){S.hotkeys[capturing]='';return saveSettings()}
+  const k=accel(e);
+  if(!k){toast('Cần tổ hợp có Ctrl hoặc Alt');return}
+  if(k==='Control+W'||k==='Control+O'){toast(keyText(k)+' đã dùng trong app');return}
+  const used=Object.keys(HK).find(a=>a!==capturing&&S.hotkeys[a]===k);
+  if(used){toast('Đang dùng cho: '+HK[used]);return}
+  S.hotkeys[capturing]=k;saveSettings();
+},true);
+const stopCapture=()=>{if(capturing)applyHotkeys()};
+window.addEventListener('blur',stopCapture);
+$('#mSet').addEventListener('click',e=>{if(e.target===$('#mSet')||e.target.closest('[data-close]'))stopCapture()});
+
+/* ---------- dat lai cai dat ---------- */
+let resetArm=0;
+$('#bReset').onclick=()=>{
+  const b=$('#bReset');
+  if(!resetArm){b.textContent='Bấm lần nữa để đặt lại';resetArm=setTimeout(()=>{resetArm=0;b.textContent='Đặt lại toàn bộ cài đặt'},4000);return}
+  clearTimeout(resetArm);resetArm=0;b.textContent='Đặt lại toàn bộ cài đặt';
+  Object.assign(S,DEF,{hotkeys:{...api.hotkeyDefaults()}});fillSettings();
+  shuffle=false;repeat=0;$('#bShuf').textContent='Ngẫu nhiên: tắt';$('#bRep').textContent='Lặp: tắt';
+  applyVol(.8);v.muted=false;store.set('vol',.8);$('#side').classList.remove('hide');store.set('list',true);
+  setSpeed(1);setSleep('0');subDelay=0;$('#subDelay').value=0;if(subRaw)addSub(subRaw);
+  saveSettings();toast('Đã đặt lại cài đặt');
+};
+fillSettings();applyHotkeys();
 
 /* ---------- hen gio tat ---------- */
 let sleepTimer=0;

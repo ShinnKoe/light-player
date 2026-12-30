@@ -42,9 +42,21 @@ Bộ cài chưa có chữ ký số nên Windows SmartScreen có thể cảnh bá
 | `Ctrl+W` | Thoát |
 | `Esc` | Đóng hộp thoại, thoát toàn màn hình |
 
+## Phím tắt toàn hệ thống
+
+Dùng được cả khi ở ngoài app, đổi hoặc tắt trong **Cài đặt**.
+
+| Phím mặc định | Chức năng |
+|---|---|
+| `Ctrl+Alt+Space` | Phát / tạm dừng |
+| `Ctrl+Alt+N` / `P` | Bài sau / trước |
+| `Ctrl+Alt+PageUp` / `PageDown` | Tăng / giảm âm lượng |
+| `Ctrl+Alt+M` | Tắt / bật tiếng |
+| `Ctrl+Alt+B` | Ẩn xuống nền / mở lại |
+
 ## Dữ liệu
 
-Nằm ở `%APPDATA%\LightPlayer` (cài đặt, phiên, playlist, thumbnail). Cập nhật app không mất dữ liệu; khi gỡ sẽ hỏi có xóa không.
+Nằm ở `%APPDATA%\LightPlayer` (cài đặt, phiên, playlist, thumbnail, ảnh chụp trong `screenshots`). Cập nhật app không mất dữ liệu; khi gỡ sẽ hỏi có xóa không.
 
 ## Tự build
 

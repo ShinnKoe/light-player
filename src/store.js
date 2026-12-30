@@ -5,6 +5,7 @@ const fs = require('fs');
 
 const root = () => app.getPath('userData');
 const plDir = () => path.join(root(), 'playlists');
+const shotDir = () => settings().shotDir || path.join(root(), 'screenshots');
 const ID = /^pl-[a-z0-9]+$/;
 
 const read = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
@@ -45,11 +46,12 @@ function register(getWin) {
     return r.canceled ? null : r.filePaths[0];
   });
   ipcMain.handle('shot-save', (_e, buf) => {
-    const dir = settings().shotDir; if (!dir) return false;
+    const dir = shotDir();
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'LightPlayer-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png'), Buffer.from(buf));
     return true;
   });
+  ipcMain.handle('open-shots', () => { fs.mkdirSync(shotDir(), { recursive: true }); return shell.openPath(shotDir()); });
   ipcMain.handle('open-data', () => shell.openPath(root()));
 }
 

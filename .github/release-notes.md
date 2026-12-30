@@ -1,15 +1,13 @@
-## Có gì mới
+## Có gì mới trong 1.2.1
 
-- Hộp **Cài đặt** gom các tính năng và tùy chỉnh
-- **Chạy nền** ở khay hệ thống, hỗ trợ phím media
-- **Playlist đã lưu** có tên và mô tả
-- Nhớ vị trí (bật/tắt được), mở lại phiên trước, hẹn giờ tắt
-- Chỉnh kiểu và độ trễ phụ đề, âm lượng tới 200%
-- `Ctrl+W` để thoát, `B` để chạy nền
+- Phím tắt toàn hệ thống, dùng được cả khi ở ngoài app
+- Tự gán phím tắt ngay trong Cài đặt
+- Nút đặt lại cài đặt về mặc định, gồm cả phím tắt
+- Ảnh chụp tự lưu vào thư mục `screenshots`, mở được từ Cài đặt
 
 ## Sửa lỗi
 
-- Preview trên thanh tua không còn hiện hình của video trước
+- `build-setup.bat` và `build-exe.bat` không còn trả mã lỗi khi build thành công
 
 ## Cài đặt
 

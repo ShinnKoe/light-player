@@ -59,7 +59,7 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   // Ctrl+W: thoat han (bat o day de an ca khi dang go trong o nhap)
   win.webContents.on('before-input-event', (e, i) => {
-    if (i.type === 'keyDown' && i.control && !i.alt && i.key.toLowerCase() === 'w') { e.preventDefault(); app.quit(); }
+    if (!hotkeys.state.capturing && i.type === 'keyDown' && i.control && !i.alt && i.key.toLowerCase() === 'w') { e.preventDefault(); app.quit(); }
   });
   // Nut X: thoat han hoac chay nen tuy setting
   win.on('close', (e) => { if (!quitting && store.settings().closeToBg) { e.preventDefault(); goBackground(); } });
@@ -95,6 +95,11 @@ ipcMain.on('background', goBackground);
 ipcMain.on('quit', () => app.quit());
 app.on('before-quit', () => { quitting = true; });
 store.register(() => win);
+const hotkeys = require('./hotkeys').init(store.settings, (a) => {
+  if (a !== 'bg') return cmd(a);
+  tray ? showWindow() : goBackground();
+});
+app.on('will-quit', () => require('electron').globalShortcut.unregisterAll());
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -104,6 +109,7 @@ else {
   });
   app.whenReady().then(() => {
     createWindow();
+    hotkeys.apply();
     setTimeout(pruneThumbs, 15000); // don cache luc ranh, khong chan luc khoi dong
   });
   app.on('window-all-closed', () => app.quit());

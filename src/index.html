@@ -84,9 +84,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
    <label>Màu chữ<input type="color" data-s="subColor"></label><label>Nền đen sau chữ<input type="checkbox" data-s="subBg"></label>
    <label>Trễ phụ đề (giây, số âm là hiện sớm)<input type="number" id="subDelay" step="0.5" value="0"></label>
    <h3>Lưu trữ</h3>
-   <label><span>Thư mục lưu ảnh chụp<small id="shotDir"></small></span><span class="row"><button id="bShotDir">Chọn</button><button id="bShotOff">Bỏ</button></span></label>
+   <label><span>Thư mục lưu ảnh chụp<small id="shotDir"></small></span><span class="row"><button id="bShotDir">Chọn</button><button id="bShotOff">Mặc định</button><button id="bShotOpen">Mở</button></span></label>
    <div class="row"><button id="bThumb">Xóa cache thumbnail</button><button id="bData">Mở thư mục dữ liệu</button></div>
-   <h3>Phím tắt</h3><dl><dt>Space / K</dt><dd>Phát, tạm dừng</dd><dt>← →</dt><dd>Tua (giữ Shift: gấp 3)</dd><dt>↑ ↓</dt><dd>Âm lượng</dd><dt>M</dt><dd>Tắt tiếng</dd><dt>F</dt><dd>Toàn màn hình</dd><dt>N / P</dt><dd>Bài sau, trước</dd><dt>[ ] \</dt><dd>Tốc độ</dd><dt>, .</dt><dd>Từng khung hình</dd><dt>A</dt><dd>Lặp A-B</dd><dt>S</dt><dd>Chụp hình</dd><dt>I</dt><dd>Hình trong hình</dd><dt>B</dt><dd>Chạy nền</dd><dt>L</dt><dd>Danh sách đang phát</dd><dt>T</dt><dd>Luôn trên cùng</dd><dt>C</dt><dd>Nạp phụ đề</dd><dt>O / Ctrl+O</dt><dd>Mở file, thư mục</dd><dt>Ctrl+W</dt><dd>Thoát</dd></dl>
+   <h3>Phím tắt toàn hệ thống</h3>
+   <label>Dùng được cả khi ở ngoài app<input type="checkbox" data-s="globalKeys"></label>
+   <small>Bấm vào ô rồi nhấn tổ hợp mới (có Ctrl hoặc Alt). Esc: hủy, Backspace: bỏ phím.</small>
+   <div id="hkList"></div>
+   <h3>Đặt lại</h3>
+   <div class="row"><button id="bReset">Đặt lại toàn bộ cài đặt</button></div>
+   <h3>Phím tắt trong app</h3><dl><dt>Space / K</dt><dd>Phát, tạm dừng</dd><dt>← →</dt><dd>Tua (giữ Shift: gấp 3)</dd><dt>↑ ↓</dt><dd>Âm lượng</dd><dt>M</dt><dd>Tắt tiếng</dd><dt>F</dt><dd>Toàn màn hình</dd><dt>N / P</dt><dd>Bài sau, trước</dd><dt>[ ] \</dt><dd>Tốc độ</dd><dt>, .</dt><dd>Từng khung hình</dd><dt>A</dt><dd>Lặp A-B</dd><dt>S</dt><dd>Chụp hình</dd><dt>I</dt><dd>Hình trong hình</dd><dt>B</dt><dd>Chạy nền</dd><dt>L</dt><dd>Danh sách đang phát</dd><dt>T</dt><dd>Luôn trên cùng</dd><dt>C</dt><dd>Nạp phụ đề</dd><dt>O / Ctrl+O</dt><dd>Mở file, thư mục</dd><dt>Ctrl+W</dt><dd>Thoát</dd></dl>
   </div></div></div>
   <div class="modal" id="mPl"><div class="box wide" role="dialog" aria-label="Playlist">
    <header><b>Playlist</b><button data-close>✕</button></header>
@@ -128,7 +134,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
 </div>
 <script>
 const $=s=>document.querySelector(s), v=$('#v'), stage=$('#stage');
-const S=Object.assign({resume:true,restore:true,autoNext:true,speed:1,step:5,onTop:false,closeToBg:false,pvSeek:true,pvList:true,accent:'#5ec8e5',subSize:'100',subColor:'#ffffff',subBg:true,shotDir:''},api.getSettings());
+const DEF={resume:true,restore:true,autoNext:true,speed:1,step:5,onTop:false,closeToBg:false,pvSeek:true,pvList:true,accent:'#5ec8e5',subSize:'100',subColor:'#ffffff',subBg:true,shotDir:'',globalKeys:true};
+const S=Object.assign({},DEF,api.getSettings());
+S.hotkeys={...api.hotkeyDefaults(),...S.hotkeys};
 let inBg=false,startAt=null,sleepEnd=false,subRaw=null,subDelay=0;
 const modalOpen=()=>!!document.querySelector('.modal.show');
 let list=[], idx=-1, shuffle=false, repeat=0, loopA=null, loopB=null, subURL=null, filter='', sortAsc=true, dragFrom=null;
@@ -282,7 +290,7 @@ function setSpeed(r){r=Math.max(.25,Math.min(4,+r.toFixed(2)));v.playbackRate=r;
 function updAB(){$('#bAB').classList.toggle('on',loopA!==null);const ab=$('#ab');if(loopA!==null&&v.duration){ab.style.display='block';ab.style.left=loopA/v.duration*100+'%';ab.style.width=((loopB??v.currentTime)-loopA)/v.duration*100+'%'}else ab.style.display='none'}
 function toggleAB(){if(loopA===null){loopA=v.currentTime;toast('Điểm A: '+fmt(loopA))}else if(loopB===null){loopB=v.currentTime;if(loopB<=loopA){loopA=loopB=null}else{toast('Lặp '+fmt(loopA)+' → '+fmt(loopB));}}else{loopA=loopB=null;toast('Tắt lặp A-B')}updAB()}
 async function shot(){if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
-  c.toBlob(async b=>{if(S.shotDir)api.shotSave(await b.arrayBuffer()).then(()=>toast('Đã lưu ảnh'),()=>toast('Không lưu được ảnh'));try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Đã chụp, dán (Ctrl+V) vào Paint/Zalo/...')}catch{toast('Không copy được ảnh')}})}
+  c.toBlob(async b=>{api.shotSave(await b.arrayBuffer()).then(()=>toast('Đã lưu ảnh'),()=>toast('Không lưu được ảnh'));try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Đã chụp, dán (Ctrl+V) vào Paint/Zalo/...')}catch{toast('Không copy được ảnh')}})}
 const toggleFull=()=>document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen();
 const togglePip=()=>document.pictureInPictureElement?document.exitPictureInPicture():(v.readyState&&v.requestPictureInPicture().catch(()=>{}));
 const toggleList=()=>{$('#side').classList.toggle('hide');store.set('list',!$('#side').classList.contains('hide'))};
