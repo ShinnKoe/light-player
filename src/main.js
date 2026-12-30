@@ -1,10 +1,11 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Tray } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
 const VIDEO_EXT = new Set(['.mp4','.mkv','.webm','.m4v','.mov','.avi','.ogv','.ogg','.mp3','.m4a','.flac','.wav','.opus','.ts']);
 const EXT_LIST = [...VIDEO_EXT].map(e => e.slice(1));
-let win;
+let win, tray = null, quitting = false;
+const store = require('./store');
 
 // ---- Cau hinh Chromium (phai dat truoc khi app ready) ----
 // enable-features / disable-features chi duoc goi 1 lan moi loai (goi lai se ghi de)
@@ -56,13 +57,49 @@ function createWindow() {
     }
   });
   win.once('ready-to-show', () => win.show());
+  // Ctrl+W: thoat han (bat o day de an ca khi dang go trong o nhap)
+  win.webContents.on('before-input-event', (e, i) => {
+    if (i.type === 'keyDown' && i.control && !i.alt && i.key.toLowerCase() === 'w') { e.preventDefault(); app.quit(); }
+  });
+  // Nut X: thoat han hoac chay nen tuy setting
+  win.on('close', (e) => { if (!quitting && store.settings().closeToBg) { e.preventDefault(); goBackground(); } });
   win.loadFile(path.join(__dirname, 'index.html'));
 }
+
+/* ---------------- Chay nen (khay he thong) ---------------- */
+const cmd = (c) => win && win.webContents.send('command', c);
+function goBackground() {
+  if (!win || tray) return;
+  tray = new Tray(path.join(__dirname, '..', 'assets', process.platform === 'win32' ? 'icon.ico' : 'logo.png'));
+  tray.setToolTip('LightPlayer đang chạy nền');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Phát / Tạm dừng', click: () => cmd('toggle') },
+    { label: 'Bài trước', click: () => cmd('prev') },
+    { label: 'Bài sau', click: () => cmd('next') },
+    { type: 'separator' },
+    { label: 'Mở lại cửa sổ', click: showWindow },
+    { label: 'Thoát', click: () => app.quit() }
+  ]));
+  tray.on('click', showWindow);
+  cmd('bg');
+  win.webContents.setBackgroundThrottling(true); // cho Chromium giam viec ve khi an
+  win.hide();
+}
+function showWindow() {
+  if (!win) return;
+  if (tray) { tray.destroy(); tray = null; win.webContents.setBackgroundThrottling(false); cmd('fg'); }
+  if (win.isMinimized()) win.restore();
+  win.show(); win.focus();
+}
+ipcMain.on('background', goBackground);
+ipcMain.on('quit', () => app.quit());
+app.on('before-quit', () => { quitting = true; });
+store.register(() => win);
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (_e, argv) => {
-    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+    showWindow();
     send(argPaths(argv), true); // mo them file -> them vao list
   });
   app.whenReady().then(() => {
@@ -115,6 +152,12 @@ function pruneThumbs() {
     for (const [n] of rows.slice(0, rows.length - 2000)) fs.promises.unlink(path.join(thumbDir, n)).catch(() => {});
   }).catch(() => {});
 }
+
+ipcMain.handle('thumb-clear', async () => {
+  const dir = path.join(app.getPath('userData'), 'thumbs');
+  await fs.promises.rm(dir, { recursive: true, force: true });
+  thumbDir = null;
+});
 
 /* ---------------- IPC khac ---------------- */
 ipcMain.handle('pick-files', async () => {

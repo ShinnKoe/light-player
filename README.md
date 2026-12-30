@@ -1,72 +1,66 @@
 # LightPlayer
 
-Trình xem video nhẹ, giao diện viết bằng HTML, chạy bằng Electron. Mở video nhanh, tối ưu cho Windows 10.
+Trình xem video và nghe nhạc nhẹ cho Windows, chạy bằng Electron. Mở nhanh, có playlist và chạy nền.
 
-## Cách build ra file .exe
+## Cài đặt
 
-1. Cài [Node.js](https://nodejs.org) bản **LTS** (nếu chưa có).
-2. Chạy file `build-exe.bat`. Lần đầu sẽ hơi lâu vì phải tải Electron.
-3. Khi xong, file nằm ở `dist\LightPlayer.exe` (bản portable, không cần cài đặt).
+Tải `LightPlayer-Setup-x.y.z.exe` ở trang **Releases** rồi chạy. Không cần quyền admin. Nếu có nhiều file cùng phiên bản, lấy file có số sau cùng lớn nhất (`-1`, `-2`...).
 
-Muốn chạy thử mà chưa cần build thì mở `run-dev.bat`.
-
-## Cách mở video
-
-- **Mở file**: chọn một video để phát.
-- **Mở nhiều file**: chọn nhiều video cùng lúc, tạo thành playlist.
-- **Mở thư mục**: quét toàn bộ video trong thư mục (kể cả thư mục con) thành playlist, sắp xếp theo số tự nhiên (2 trước 10).
-- **Thêm vào list**: thêm file vào playlist đang có mà không thay thế.
-- **Kéo thả** file hoặc thư mục vào cửa sổ. Giữ `Shift` khi thả để thêm vào list thay vì thay list.
-- **Open with**: chuột phải vào video → *Open with* → chọn `LightPlayer.exe`. Nếu app đang chạy, file mới sẽ tự được thêm vào playlist.
+Bộ cài chưa có chữ ký số nên Windows SmartScreen có thể cảnh báo: bấm **More info** > **Run anyway**.
 
 ## Tính năng
 
-- Playlist: tìm kiếm, kéo để đổi thứ tự, xóa từng mục, sắp xếp A-Z / Z-A.
-- Chế độ phát: ngẫu nhiên, lặp tất cả, lặp một bài.
-- Nhớ vị trí đang xem dở của từng video.
-- Lặp đoạn A-B.
-- Tốc độ phát từ 0.25x đến 4x.
-- Tua từng khung hình.
-- Phụ đề `.srt` / `.vtt`: tự nạp nếu trùng tên với video, hoặc nạp thủ công.
-- Chụp khung hình (tự sao chép vào clipboard).
-- Picture-in-picture, luôn hiển thị trên cùng, toàn màn hình.
-- Lăn chuột để chỉnh âm lượng.
-- Tự ẩn thanh điều khiển và con trỏ chuột khi không dùng.
-- Tự chuyển sang video kế tiếp nếu một file bị lỗi.
+- Mở một hoặc nhiều file, cả thư mục, kéo thả, "Open with".
+- Danh sách **Đang phát**: tìm kiếm, sắp xếp, kéo đổi thứ tự, ngẫu nhiên, lặp.
+- **Playlist đã lưu**: tên, mô tả (tùy chọn), mỗi playlist là một file `.json` chứa đường dẫn video.
+- **Chạy nền** ở khay hệ thống, điều khiển bằng menu khay hoặc phím media.
+- Nhớ vị trí đang xem, mở lại phiên trước, hẹn giờ tắt.
+- Phụ đề `.srt` / `.vtt`: chỉnh cỡ chữ, màu, nền, độ trễ.
+- Tốc độ 0.25x đến 4x, lặp đoạn A-B, tua từng khung hình, âm lượng tới 200%.
+- Preview trên thanh tua, thumbnail, chụp khung hình, hình trong hình, luôn trên cùng.
 
 ## Phím tắt
 
 | Phím | Chức năng |
 |---|---|
 | `Space` / `K` | Phát / tạm dừng |
-| `←` / `→` | Tua lùi / tới 5 giây (giữ `Shift`: 15 giây) |
-| `↑` / `↓` | Tăng / giảm âm lượng |
+| `←` / `→` | Tua theo bước đã chọn (giữ `Shift`: gấp 3) |
+| `↑` / `↓` | Âm lượng |
 | `M` | Tắt / bật tiếng |
-| `F` | Toàn màn hình (hoặc nhấp đúp vào video) |
-| `N` / `P` | Video kế tiếp / trước đó |
-| `[` / `]` | Giảm / tăng tốc độ phát |
-| `\` | Về tốc độ 1x |
+| `F` / nhấp đúp | Toàn màn hình |
+| `N` / `P` | Bài sau / trước |
+| `[` / `]` / `\` | Giảm / tăng tốc độ / về 1x |
 | `,` / `.` | Lùi / tiến 1 khung hình |
-| `A` | Đánh dấu điểm A, B để lặp đoạn (bấm lần 3 để tắt) |
+| `A` | Lặp đoạn A-B |
 | `S` | Chụp khung hình |
-| `I` | Picture-in-picture |
-| `L` | Ẩn / hiện playlist |
-| `T` | Luôn hiển thị trên cùng |
+| `I` | Hình trong hình |
+| `B` | Chạy nền |
+| `L` | Ẩn / hiện danh sách đang phát |
+| `T` | Luôn trên cùng |
 | `C` | Nạp phụ đề |
-| `O` | Mở file |
-| `Ctrl + O` | Mở thư mục |
-| `Esc` | Thoát toàn màn hình |
+| `O` / `Ctrl+O` | Mở file / thư mục |
+| `Ctrl+W` | Thoát |
+| `Esc` | Đóng hộp thoại, thoát toàn màn hình |
 
-## Đổi logo / icon
+## Dữ liệu
 
-- Các logo đã cắt sẵn nằm trong `assets\logos\`.
-- Logo hiển thị trong app: `assets\logo.png`.
-- Icon của app và file `.exe`: `assets\icon.ico`.
+Nằm ở `%APPDATA%\LightPlayer` (cài đặt, phiên, playlist, thumbnail). Cập nhật app không mất dữ liệu; khi gỡ sẽ hỏi có xóa không.
 
-Để đổi icon, thay file `assets\icon.ico` rồi build lại. Nếu icon trong Explorer chưa đổi sau khi build, hãy đổi tên file `.exe` hoặc khởi động lại Explorer để Windows làm mới bộ nhớ icon.
+## Tự build
+
+Cần [Node.js](https://nodejs.org) LTS.
+
+- `run-dev.bat`: chạy thử.
+- `build-exe.bat`: bản chạy trực tiếp ở `dist\LightPlayer\LightPlayer.exe`.
+- `build-setup.bat`: bộ cài ở `dist\`.
+
+## Phát hành
+
+1. Sửa `version` trong `package.json` và `package-lock.json`.
+2. Sửa nội dung trong `.github/release-notes.md`.
+3. Push lên `main` (hoặc chạy tay workflow). Release `v{version}` sẽ được tạo; nếu đã có thì thêm bộ cài mới dạng `-1`, `-2`, file cũ giữ nguyên.
 
 ## Lưu ý
 
-- File `.exe` nặng khoảng 70–90 MB vì đã đóng gói kèm trình duyệt Chromium.
-- Một số file `.avi` / `.mkv` dùng codec cũ (DivX, AC3, DTS...) có thể không phát được.
-- Hỗ trợ H.265/HEVC phụ thuộc vào card đồ họa của máy.
+- Một số file `.avi` / `.mkv` dùng codec cũ có thể không phát được.
+- H.265/HEVC phụ thuộc card đồ họa của máy.

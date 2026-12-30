@@ -25,3 +25,4 @@ echo XONG! Chay file: %~dp0dist\LightPlayer\LightPlayer.exe
 echo (Giu nguyen ca thu muc LightPlayer, co the copy di noi khac. Tao shortcut tu LightPlayer.exe.)
 explorer "%~dp0dist\LightPlayer"
 pause
+exit /b 0

@@ -1,0 +1,56 @@
+// Du lieu nguoi dung (setting, phien, playlist) trong %APPDATA%\LightPlayer
+const { app, ipcMain, shell, dialog } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+const root = () => app.getPath('userData');
+const plDir = () => path.join(root(), 'playlists');
+const ID = /^pl-[a-z0-9]+$/;
+
+const read = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
+// Ghi ra file tam roi doi ten: tat may ngang khong lam hong file cu
+function write(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file + '.tmp', JSON.stringify(data, null, 2));
+  fs.renameSync(file + '.tmp', file);
+}
+
+const settings = () => read(path.join(root(), 'settings.json')) || {};
+
+function register(getWin) {
+  ipcMain.on('settings-get', (e) => { e.returnValue = settings(); });
+  ipcMain.on('settings-set', (_e, s) => write(path.join(root(), 'settings.json'), s));
+  ipcMain.on('session-get', (e) => { e.returnValue = read(path.join(root(), 'session.json')); });
+  // sync de kip ghi khi dang dong cua so
+  ipcMain.on('session-set', (e, s) => { try { write(path.join(root(), 'session.json'), s); } catch {} e.returnValue = true; });
+
+  ipcMain.handle('pl-list', () => {
+    let names = []; try { names = fs.readdirSync(plDir()); } catch {}
+    return names.filter(n => n.endsWith('.json')).map(n => {
+      const id = n.slice(0, -5), p = ID.test(id) && read(path.join(plDir(), n));
+      if (!p || !Array.isArray(p.items)) return null;
+      return { id, name: String(p.name || id), description: String(p.description || ''), items: p.items.filter(x => typeof x === 'string') };
+    }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  });
+  ipcMain.handle('pl-save', (_e, p) => {
+    const id = ID.test(p.id || '') ? p.id : 'pl-' + Date.now().toString(36);
+    write(path.join(plDir(), id + '.json'), { name: p.name, description: p.description, items: p.items });
+    return id;
+  });
+  ipcMain.handle('pl-delete', (_e, id) => { if (ID.test(id)) fs.rmSync(path.join(plDir(), id + '.json'), { force: true }); });
+  ipcMain.handle('pl-missing', (_e, items) => items.map(f => !fs.existsSync(f)));
+
+  ipcMain.handle('pick-dir', async () => {
+    const r = await dialog.showOpenDialog(getWin(), { properties: ['openDirectory', 'createDirectory'] });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  ipcMain.handle('shot-save', (_e, buf) => {
+    const dir = settings().shotDir; if (!dir) return false;
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'LightPlayer-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png'), Buffer.from(buf));
+    return true;
+  });
+  ipcMain.handle('open-data', () => shell.openPath(root()));
+}
+
+module.exports = { register, settings };

@@ -1,0 +1,115 @@
+'use strict';
+/* ---------- chay nen ---------- */
+I.bg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/></svg>';
+I.gear='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>';
+$('#bBg').innerHTML=I.bg;$('#bSet').innerHTML=I.gear;
+$('#bBg').onclick=()=>api.background();
+function setBg(on){
+  inBg=on;
+  if(on){closeModals();hoverStop();resetPv();if(document.pictureInPictureElement)document.exitPictureInPicture();if(document.fullscreenElement)document.exitFullscreen()}
+  else thPump();
+}
+api.onCommand(c=>({toggle:togglePlay,prev,next:()=>next(false),bg:()=>setBg(true),fg:()=>setBg(false)})[c]?.());
+
+/* ---------- phim media ---------- */
+function mediaInfo(it){navigator.mediaSession.metadata=new MediaMetadata({title:it.name,artist:'LightPlayer'})}
+for(const [a,f] of Object.entries({play:()=>v.play(),pause:()=>v.pause(),previoustrack:prev,nexttrack:()=>next(false),seekbackward:()=>seekBy(-S.step),seekforward:()=>seekBy(S.step)}))
+  navigator.mediaSession.setActionHandler(a,f);
+
+/* ---------- hop thoai ---------- */
+function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('show'))}
+function openModal(id){closeModals();stage.classList.remove('idle');$(id).classList.add('show')}
+document.querySelectorAll('.modal').forEach(m=>{
+  for(const t of ['click','dblclick','wheel','keydown'])m.addEventListener(t,e=>{
+    if(t==='keydown'){if(e.key==='Escape')closeModals();else if(e.ctrlKey)return}
+    e.stopPropagation()});
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))closeModals()});
+});
+$('#bSet').onclick=()=>openModal('#mSet');
+$('#bSide').onclick=toggleList;
+
+/* ---------- cai dat ---------- */
+function applySettings(){
+  document.documentElement.style.setProperty('--acc',S.accent);
+  $('#cue').textContent=`video::cue{font-size:${+S.subSize}%;color:${S.subColor};background:${S.subBg?'rgba(0,0,0,.75)':'transparent'};text-shadow:0 0 4px #000}`;
+  api.alwaysOnTop(S.onTop);
+  if(!S.pvSeek)resetPv(); if(!S.pvList)hoverStop();
+  $('#shotDir').textContent=S.shotDir||'Chỉ chép vào clipboard';
+}
+function saveSettings(){api.setSettings(S);applySettings()}
+document.querySelectorAll('[data-s]').forEach(el=>{
+  const k=el.dataset.s,box=el.type==='checkbox';
+  if(box)el.checked=S[k];else el.value=S[k];
+  el.onchange=()=>{S[k]=box?el.checked:(k==='step'||k==='speed'?+el.value:el.value);
+    if(k==='speed')setSpeed(S.speed);saveSettings()};
+});
+document.addEventListener('keydown',e=>{
+  if(modalOpen()||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;
+  const k=e.key.toLowerCase();
+  if(k==='b')api.background();
+  if(k==='t'){const el=$('[data-s="onTop"]');el.checked=!el.checked;el.onchange();toast('Luôn trên cùng: '+(S.onTop?'bật':'tắt'))}
+});
+$('#bShotDir').onclick=async()=>{const d=await api.pickDir();if(d){S.shotDir=d;saveSettings()}};
+$('#bShotOff').onclick=()=>{S.shotDir='';saveSettings()};
+$('#bThumb').onclick=async()=>{await api.thumbClear();list.forEach(it=>{it.th=null;it.fail=false});render();toast('Đã xóa cache thumbnail')};
+$('#bData').onclick=()=>api.openData();
+
+/* ---------- hen gio tat ---------- */
+let sleepTimer=0;
+function setSleep(x){clearTimeout(sleepTimer);sleepEnd=x==='end';$('#sleep').value=x;
+  if(+x)sleepTimer=setTimeout(()=>{v.pause();setSleep('0')},x*60000)}
+$('#sleep').onchange=e=>setSleep(e.target.value);
+
+/* ---------- tre phu de ---------- */
+$('#subDelay').onchange=e=>{subDelay=+e.target.value||0;if(subRaw)addSub(subRaw)};
+
+/* ---------- playlist da luu ---------- */
+let pls=[],cur=null,delArm=0;
+const el=(tag,text,fn)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(fn)n.onclick=fn;return n};
+async function plLoad(id){pls=await api.plList();cur=pls.find(p=>p.id===id)||null;await plDraw()}
+async function plDraw(){
+  $('#plNames').replaceChildren(...pls.map(p=>{const li=el('li',p.name+' ('+p.items.length+')',()=>{cur=p;plDraw()});if(cur&&p.id===cur.id)li.className='cur';return li}));
+  $('#plHint').hidden=!!cur;$('#plEdit').hidden=!cur;if(!cur)return;
+  const p=cur,isNew=!p.id;
+  $('#plName').value=p.name;$('#plDesc').value=p.description;$('#plDel').textContent='Xóa playlist';delArm=0;
+  $('#plSave').textContent=isNew?'Tạo':'Lưu tên và mô tả';
+  for(const s of ['#plPlay','#plDel','#plAdd','#plItems'])$(s).style.display=isNew?'none':'';
+  const miss=await api.plMissing(p.items);if(cur!==p)return;
+  $('#plItems').replaceChildren(...p.items.map((f,i)=>{
+    const li=el('li');li.title=miss[i]?'Không tìm thấy file: '+f:f;if(miss[i])li.className='miss';
+    const move=d=>{const j=i+d;if(j<0||j>=p.items.length)return;[p.items[i],p.items[j]]=[p.items[j],p.items[i]];plWrite()};
+    li.append(el('span',base(f)),el('button','↑',()=>move(-1)),el('button','↓',()=>move(1)),el('button','✕',()=>{p.items.splice(i,1);plWrite()}));
+    return li}));
+}
+async function plWrite(){try{const id=await api.plSave(cur);await plLoad(id)}catch{toast('Không lưu được playlist')}}
+function plAddPaths(paths){const n=cur.items.length;cur.items=[...new Set([...cur.items,...paths])];toast('Đã thêm '+(cur.items.length-n)+' video');plWrite()}
+$('#bList').onclick=()=>{openModal('#mPl');plLoad(cur&&cur.id)};
+$('#plNew').onclick=()=>{cur={name:'',description:'',items:[]};plDraw();$('#plName').focus()};
+$('#plSave').onclick=()=>{const name=$('#plName').value.trim();if(!name){toast('Nhập tên playlist');$('#plName').focus();return}
+  cur.name=name;cur.description=$('#plDesc').value.trim();plWrite()};
+$('#plDel').onclick=async()=>{if(!delArm){delArm=1;$('#plDel').textContent='Bấm lần nữa để xóa';return}await api.plDelete(cur.id);plLoad()};
+$('#plCur').onclick=()=>idx>=0?plAddPaths([list[idx].path]):toast('Chưa có video đang xem');
+$('#plAll').onclick=()=>list.length?plAddPaths(list.map(x=>x.path)):toast('Danh sách đang trống');
+$('#plFiles').onclick=async()=>{const f=await api.pickFiles();if(f.length)plAddPaths(await api.expand(f,true))};
+$('#plPlay').onclick=()=>{if(cur.items.length){closeModals();openPaths(cur.items,false)}};
+
+/* ---------- phien truoc + khoi dong ---------- */
+let ready=false;
+function saveSession(){if(ready)api.setSession({paths:list.map(x=>x.path),current:list[idx]?.path||null,time:v.currentTime||0})}
+setInterval(()=>{savePos();if(!v.paused)saveSession()},10000);
+window.addEventListener('beforeunload',saveSession);
+async function start(){
+  applySettings();setSpeed(S.speed);$('#toast').style.opacity=0;
+  const last=S.restore&&!api.initial.length&&api.getSession();
+  if(api.initial.length)await openPaths(api.initial,false);
+  else if(last?.paths?.length){
+    const files=await api.expand(last.paths,true);
+    if(files.length&&!list.length){
+      list=files.map(f=>({path:f,name:base(f),au:AUDIO.test(f)}));
+      const i=files.indexOf(last.current);startAt=i>=0&&S.resume?last.time:0;
+      render();await play(Math.max(0,i),false);
+    }
+  }
+  ready=true;
+}
+start();

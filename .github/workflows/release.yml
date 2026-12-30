@@ -1,0 +1,43 @@
+name: Build va Release
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:setup
+      - name: Dang len Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "v$ver"
+          $exe = "dist/LightPlayer-Setup-$ver.exe"
+          $json = gh release view $tag --json assets 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag $exe --title "LightPlayer $ver" --notes-file .github/release-notes.md --target $env:GITHUB_SHA
+          } else {
+            # Tag da co: giu file cu, them -1, -2...
+            $names = @(($json | ConvertFrom-Json).assets.name)
+            $name = "LightPlayer-Setup-$ver.exe"; $n = 0
+            while ($names -contains $name) { $n++; $name = "LightPlayer-Setup-$ver-$n.exe" }
+            if ($n -gt 0) { Copy-Item $exe "dist/$name" }
+            gh release upload $tag "dist/$name"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $tag --title "LightPlayer $ver" --notes-file .github/release-notes.md
+          }
+          exit $LASTEXITCODE
