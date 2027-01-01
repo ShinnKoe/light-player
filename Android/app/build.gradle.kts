@@ -1,6 +1,6 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
-// Phiên bản lấy từ bản Windows để luôn khớp
-val ver = Regex("\"version\"\\s*:\\s*\"([^\"]+)\"").find(file("../../Windows/package.json").readText())!!.groupValues[1]
+// Phiên bản riêng của Android
+val ver = file("../version.txt").readText().trim()
 val (a, b, c) = ver.split(".").map { it.toInt() }
 val ks: String? = System.getenv("KEYSTORE_FILE")
 android {

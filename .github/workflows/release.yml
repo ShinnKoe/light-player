@@ -9,7 +9,7 @@ concurrency:
   group: release
   cancel-in-progress: false
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     defaults:
       run:
@@ -23,31 +23,13 @@ jobs:
           cache-dependency-path: Windows/package-lock.json
       - run: npm ci
       - run: npm run build:setup
-      - name: Dang len Release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $tag = "v$ver"
-          $exe = "dist/LightPlayer-Setup-$ver.exe"
-          $json = gh release view $tag --json assets 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            gh release create $tag $exe --title "LightPlayer $ver" --notes-file ../.github/release-notes.md --target $env:GITHUB_SHA
-          } else {
-            # Tag da co: giu file cu, them -1, -2...
-            $names = @(($json | ConvertFrom-Json).assets.name)
-            $name = "LightPlayer-Setup-$ver.exe"; $n = 0
-            while ($names -contains $name) { $n++; $name = "LightPlayer-Setup-$ver-$n.exe" }
-            if ($n -gt 0) { Copy-Item $exe "dist/$name" }
-            gh release upload $tag "dist/$name"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            gh release edit $tag --title "LightPlayer $ver" --notes-file ../.github/release-notes.md
-          }
-          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: Windows/dist/LightPlayer-Setup-*.exe
+          if-no-files-found: error
 
   android:
-    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,13 +50,34 @@ jobs:
             export KEYSTORE_FILE="$RUNNER_TEMP/lp.jks"
           fi
           gradle -p Android assembleRelease
-      - name: Dang APK len Release
+          ver=$(tr -d '[:space:]' < Android/version.txt)
+          cp Android/app/build/outputs/apk/release/app-release.apk "LightPlayer-$ver.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: LightPlayer-*.apk
+          if-no-files-found: error
+
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Dang Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ver=$(jq -r .version Windows/package.json)
-          name="LightPlayer-$ver.apk"; n=0
-          names=$(gh release view "v$ver" --json assets -q '.assets[].name')
-          while grep -qxF "$name" <<< "$names"; do n=$((n+1)); name="LightPlayer-$ver-$n.apk"; done
-          cp Android/app/build/outputs/apk/release/app-release.apk "$name"
-          gh release upload "v$ver" "$name"
+          win=$(jq -r .version Windows/package.json)
+          apk=$(tr -d '[:space:]' < Android/version.txt)
+          # Tag theo gio Viet Nam; trung phut thi them giay
+          now=$(date +%s)
+          tag="v$(TZ=Asia/Ho_Chi_Minh date -d "@$now" +%Y.%m.%d-%H%M)"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            tag="$tag$(date -d "@$now" +%S)"
+          fi
+          { echo "**Windows $win** · **Android $apk**"; echo; cat .github/release-notes.md; } > notes.md
+          gh release create "$tag" out/* --title "LightPlayer ${tag#v} (Windows $win, Android $apk)" --notes-file notes.md --target "$GITHUB_SHA"

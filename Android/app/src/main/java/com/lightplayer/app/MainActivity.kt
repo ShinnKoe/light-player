@@ -106,7 +106,10 @@ class MainActivity : Activity() {
                 .flatMap { if (it.isDirectory) lib.walk(it, it.path.startsWith(lib.vault.path)) else listOf(it).filter { f -> f.isFile && lib.isMedia(f) } }.map { it.path }) }
             "exists" -> File(a.getString(0)).exists()
             "text" -> File(a.getString(0)).takeIf { it.isFile && it.length() < 10_000_000 }?.readText()
-            "save" -> File(a.getString(0)).let { it.parentFile!!.mkdirs(); it.writeBytes(Base64.decode(a.getString(1), Base64.DEFAULT)); it.path }
+            "save" -> File(a.getString(0)).let { it.parentFile!!.mkdirs(); it.writeBytes(Base64.decode(a.getString(1), Base64.DEFAULT))
+                // báo cho app Ảnh biết có ảnh chụp mới
+                if ("/Screenshots/" in it.path) android.media.MediaScannerConnection.scanFile(this@MainActivity, arrayOf(it.path), null, null)
+                it.path }
             "load" -> Base64.encodeToString(File(a.getString(0)).readBytes(), Base64.NO_WRAP)
             "delete" -> File(a.getString(0)).deleteRecursively()
             "list" -> JSONArray(File(a.getString(0)).list().orEmpty().toList())

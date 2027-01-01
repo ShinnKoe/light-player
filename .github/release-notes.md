@@ -1,5 +1,7 @@
-## Có gì mới trong 1.5.2
+## Có gì mới
 
+- Android: chuyển bài không tự bật bảng điều khiển; âm lượng, vị trí xem dở giữ được khi cài lại
+- Android: thêm nút chụp khung hình trên video, bật/tắt trong Cài đặt
 - Android: chạm video để ẩn/hiện điều khiển, nút phát giữa màn hình, chạm 2 lần hai bên để tua, kéo thanh tua có xem trước
 
 - Bìa playlist kiểu thư mục, chọn ảnh riêng được
@@ -26,4 +28,4 @@
 
 Android: cài file `LightPlayer-*.apk` và cho phép "Truy cập mọi tệp".
 
-Tải file `LightPlayer-Setup-*.exe` bên dưới (nếu có nhiều file, lấy số sau cùng lớn nhất). Nếu SmartScreen cảnh báo, bấm **More info** > **Run anyway**.
+Tải file `LightPlayer-Setup-*.exe` bên dưới. Nếu SmartScreen cảnh báo, bấm **More info** > **Run anyway**.

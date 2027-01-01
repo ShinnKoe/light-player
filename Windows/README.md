@@ -4,7 +4,7 @@ Trình xem video và nghe nhạc nhẹ cho Windows, chạy bằng Electron. Mở
 
 ## Cài đặt
 
-Tải `LightPlayer-Setup-x.y.z.exe` ở trang **Releases** rồi chạy. Không cần quyền admin. Nếu có nhiều file cùng phiên bản, lấy file có số sau cùng lớn nhất (`-1`, `-2`...).
+Tải `LightPlayer-Setup-x.y.z.exe` ở trang **Releases** rồi chạy. Không cần quyền admin.
 
 Bộ cài chưa có chữ ký số nên Windows SmartScreen có thể cảnh báo: bấm **More info** > **Run anyway**.
 
@@ -18,6 +18,10 @@ Bộ cài chưa có chữ ký số nên Windows SmartScreen có thể cảnh bá
 - Phụ đề `.srt` / `.vtt`: chỉnh cỡ chữ, màu, nền, độ trễ.
 - **Bảng mini** (phím `U`): cửa sổ nhỏ luôn trên cùng để nghe nhạc.
 - Nhập / xuất playlist `.m3u`, `.m3u8`.
+- Playlist hiện thumbnail từng video.
+- **Kho video ẩn**: chuyển video vào `Videos\LightPlayer`, thêm `.` đầu tên và bật thuộc tính Hidden. Đây là ẩn, không phải mã hoá.
+- **Đang xem dở**: xem tiếp các video gần đây.
+- **Chỉnh hình**: xoay, lật, phóng to, độ sáng, tương phản (trong Cài đặt; ảnh chụp khung hình vẫn lấy hình gốc).
 - Tốc độ 0.25x đến 4x, lặp đoạn A-B, tua từng khung hình, âm lượng tới 200%.
 - Preview trên thanh tua, thumbnail, chụp khung hình, hình trong hình, luôn trên cùng.
 
@@ -29,6 +33,7 @@ Bộ cài chưa có chữ ký số nên Windows SmartScreen có thể cảnh bá
 | `←` / `→` | Tua theo bước đã chọn (giữ `Shift`: gấp 3) |
 | `↑` / `↓` | Âm lượng |
 | `M` | Tắt / bật tiếng |
+| `R` | Xoay video 90° |
 | `F` / nhấp đúp | Toàn màn hình |
 | `N` / `P` | Bài sau / trước |
 | `[` / `]` / `\` | Giảm / tăng tốc độ / về 1x |
@@ -75,9 +80,9 @@ Cần [Node.js](https://nodejs.org) LTS.
 
 ## Phát hành
 
-1. Sửa `version` trong `package.json` và `package-lock.json`.
+1. Sửa `version` trong `package.json` và `package-lock.json` (chỉ khi bản Windows thay đổi; Android dùng `Android/version.txt`).
 2. Sửa nội dung trong `.github/release-notes.md`.
-3. Push lên `main` (hoặc chạy tay workflow). Release `v{version}` sẽ được tạo; nếu đã có thì thêm bộ cài mới dạng `-1`, `-2`, file cũ giữ nguyên.
+3. Push lên `main` (hoặc chạy tay workflow). Mỗi lần tạo một release mới, tag `vYYYY.MM.DD-HHMM` theo giờ Việt Nam.
 
 ## Lưu ý
 

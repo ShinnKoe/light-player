@@ -1,4 +1,13 @@
 'use strict';
+// Âm lượng, vị trí xem dở... (localStorage) được chép ra .data/state.json để cài lại vẫn còn
+(() => {
+  try { for (const [k, x] of Object.entries(JSON.parse(N.read('state.json')) || {})) localStorage.setItem(k, x); } catch {}
+  const set = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, x) {
+    set.call(this, k, x);
+    try { N.write('state.json', JSON.stringify({ ...localStorage })); } catch {} // chưa cấp quyền thì bỏ qua
+  };
+})();
 // window.api cho Android: cùng giao diện với preload.js của Windows
 (() => {
 const wait = {}; let seq = 0;
@@ -133,7 +142,7 @@ window.lpBack = () => {
   if (done) finish([]);
   else if (document.querySelector('.modal.show')) { document.querySelector('#mLib').classList.remove('show'); closeModals(); }
   else if (document.body.classList.contains('full')) v.requestFullscreen();
-  else if (home.classList.contains('off')) { v.pause(); home.classList.remove('off'); refresh(); }
+  else if (home.classList.contains('off')) { v.pause(); document.querySelector('#stage').classList.remove('hide'); home.classList.remove('off'); refresh(); }
   else if (picked.size) setVault(vault);
   else if (vault) setVault(false);
   else S.closeToBg ? N.background() : (saveSession(), N.quit());
@@ -175,13 +184,16 @@ addEventListener('load', () => {
   const sync = () => { mid.textContent = v.paused ? '▶' : '❚❚'; mid.hidden = !v.currentSrc; };
   mid.onclick = () => { togglePlay(); arm(); };
   v.addEventListener('play', () => { sync(); arm(); });
-  v.addEventListener('pause', () => { sync(); show(); });
-  v.addEventListener('loadstart', () => { sync(); show(); });
+  // tự chuyển bài cũng phát 'pause': chỉ hiện điều khiển khi người dùng tạm dừng
+  v.addEventListener('pause', () => { sync(); if (!v.ended && v.readyState > 1) show(); });
+  // hết video cuối, không còn bài để chuyển thì mới hiện
+  v.addEventListener('ended', () => setTimeout(() => { if (v.ended) show(); }, 500));
+  v.addEventListener('loadstart', sync); // giữ nguyên trạng thái ẩn/hiện khi sang video khác
   v.addEventListener('emptied', sync);
   document.querySelector('#bar').addEventListener('pointerdown', () => clearTimeout(hideT));
   document.querySelector('#bar').addEventListener('pointerup', arm);
   stage.addEventListener('click', e => {
-    if (e.target.closest('button,input,select,a,#bar,#empty,.modal')) return;
+    if (e.target.closest('button,input,select,a,#bar,#empty,.modal')) { arm(); return; } // bấm nút: không ẩn/hiện bảng, chỉ đếm lại giờ tự ẩn
     const box = stage.getBoundingClientRect(), x = (e.clientX - box.left) / box.width;
     const side = x < .4 ? -1 : x > .6 ? 1 : 0, now = Date.now();
     const again = side && side === lastSide && now - last < (sum ? 600 : 350);
@@ -216,4 +228,22 @@ addEventListener('load', () => {
   seek.addEventListener('pointerdown', () => { dragging = true; resume = !v.paused; v.pause(); });
   seek.addEventListener('input', preview);
   for (const t of ['pointerup', 'pointercancel', 'change']) seek.addEventListener(t, stop);
+});
+
+// Nút chụp khung hình nổi trên video, bật/tắt trong Cài đặt
+addEventListener('load', () => {
+  const $ = s => document.querySelector(s), v = $('#v');
+  // Android không dùng clipboard của WebView, chỉ lưu file
+  Object.defineProperty(navigator, 'clipboard', { value: { write: async () => { throw 0; } } });
+  const btn = document.createElement('button'); btn.id = 'snap'; btn.setAttribute('aria-label', 'Chụp khung hình');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  btn.onclick = () => shot();
+  $('#stage').append(btn);
+  const label = document.createElement('label'), box = document.createElement('input');
+  label.textContent = 'Hiện nút chụp trên video'; box.type = 'checkbox'; box.checked = S.shotBtn !== false; label.append(box);
+  $('#bShot').parentElement.after(label);
+  const sync = () => { btn.hidden = !box.checked || !v.videoWidth; };
+  box.onchange = () => { S.shotBtn = box.checked; api.setSettings(S); sync(); };
+  for (const t of ['loadedmetadata', 'loadstart', 'emptied']) v.addEventListener(t, sync);
+  sync();
 });
