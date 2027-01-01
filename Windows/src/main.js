@@ -13,6 +13,7 @@ const isMedia = (f) => {
   if (bad) { guard.warn(f, bad); return false; }
   return e !== '.ts' || media.isMpegTs(f);
 };
+require('./vault')(isMedia);
 const EXT_LIST = [...VIDEO_EXT].map(e => e.slice(1));
 let win, tray = null, quitting = false;
 const store = require('./store');

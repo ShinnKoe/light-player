@@ -151,7 +151,7 @@ document.querySelectorAll('[data-i]').forEach(b=>b.innerHTML=I[b.dataset.i]);
 const REP=['tắt','tất cả','1 bài'];
 const fmt=t=>{if(!isFinite(t))return'0:00';t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const toURL=p=>'file:///'+encodeURI(p.replace(/\\/g,'/')).replace(/#/g,'%23').replace(/\?/g,'%3F');
-const base=p=>p.split(/[\\/]/).pop();
+const base=p=>p.split(/[\\/]/).pop().replace(/^\./,'');
 const AUDIO=/\.(mp3|m4a|flac|wav|opus|ogg)$/i;
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1400)}
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x))}catch{}}};
@@ -363,4 +363,4 @@ window.addEventListener('beforeunload',savePos);
 applyVol(store.get('vol')??.8);
 if(store.get('list')===false)$('#side').classList.add('hide');
 render();
-</script><script src="features.js"></script></body></html>
+</script><script src="features.js"></script><script src="extras.js"></script></body></html>

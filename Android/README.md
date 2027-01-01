@@ -2,7 +2,8 @@
 
 Dùng chung giao diện với bản Windows (`Windows/src`), thêm cầu nối Kotlin. Cần Android 11+ và quyền **Truy cập mọi tệp**.
 
-- **Thư viện**: tự quét video, nhạc trong bộ nhớ máy và thẻ SD.
+- Mở app là thấy video trong máy và thẻ SD (không gồm nhạc, thêm nhạc qua playlist). Nhấn giữ để chọn.
+- **Kho video ẩn**: chỉ hiện video đã cất, thoát kho thì về danh sách thường.
 - **Cất vào kho**: chuyển file vào `LightPlayer/` ở bộ nhớ chung và thêm `.` đầu tên để app khác không thấy. Chép tay vào thư mục này cũng được tự thêm `.`. **Bỏ khỏi kho** trả về chỗ cũ.
 - Đây là ẩn, không phải mã hoá: trình quản lý tệp bật "hiện file ẩn" vẫn thấy.
 - Gỡ app không mất kho, playlist và cài đặt.

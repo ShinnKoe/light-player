@@ -233,7 +233,7 @@ $('#plExport').onclick=async()=>{try{if(await api.m3uExport(cur.name,cur.items))
 
 /* ---------- phien truoc + khoi dong ---------- */
 let ready=false;
-function saveSession(){if(ready)api.setSession({paths:list.map(x=>x.path),current:list[idx]?.path||null,time:v.currentTime||0})}
+function saveSession(){if(ready)api.setSession({paths:list.map(x=>x.path).filter(p=>!/[\\/]\.[^\\/]*$/.test(p)),current:list[idx]?.path||null,time:v.currentTime||0})}
 setInterval(()=>{savePos();if(!v.paused)saveSession()},10000);
 window.addEventListener('beforeunload',saveSession);
 async function start(){

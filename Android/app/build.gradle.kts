@@ -30,7 +30,7 @@ val copyWeb = tasks.register<Sync>("copyWeb") {
             l.startsWith("<script>") -> "<link rel=\"stylesheet\" href=\"android.css\"><script src=\"android.js\"></script>\n$l"
             l.startsWith("const base=") -> "const base=p=>p.split('/').pop().replace(/^\\./,'');"
             l.startsWith("const toURL=") -> "const toURL=p=>'file://'+encodeURI(p).replace(/#/g,'%23').replace(/\\?/g,'%3F');"
-            else -> l
+            else -> l.replace("<script src=\"extras.js\"></script>", "")
         } } }
     }
     from("../../Windows/assets") { include("logo.png"); into("web/assets") }

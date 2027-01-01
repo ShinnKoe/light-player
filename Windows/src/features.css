@@ -40,3 +40,10 @@ body.mini #mini{display:flex}
 .f-edge{fill:none;stroke:#000;stroke-width:1.5}
 #plHead{align-items:center;gap:14px}#plCover .folder{width:120px;height:120px}
 #plCoverBtns{flex:1}
+#stage{overflow:hidden}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,150px);gap:10px;justify-content:center;margin-top:10px}
+#homeRow{width:min(660px,90%)}
+.card{cursor:pointer;word-break:break-word;text-align:center}
+.card i{display:block;position:relative;aspect-ratio:16/9;border-radius:6px;background:#1c1f24 center/cover}
+.card u{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
+.card span{display:block;font-size:12px;padding:4px 0;max-height:40px;overflow:hidden}

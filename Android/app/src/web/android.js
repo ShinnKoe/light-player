@@ -12,51 +12,69 @@ const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const clean = p => p.split('/').pop().replace(/^\./, '');
 const el = (tag, text, fn) => { const n = document.createElement(tag); n.textContent = text || ''; n.onclick = fn || null; return n; };
 
-// Thư viện: vừa là trình chọn file, vừa là nơi cất / bỏ khỏi kho
-let done = null;
-const close = r => { document.querySelector('#mLib').classList.remove('show'); done && done(r); done = null; };
-async function library(filter = () => true, vault = false, multi = true) {
-  close([]);
-  const box = document.querySelector('#mLib .body'), head = el('div'), ul = el('ul'), picked = new Set();
-  head.className = 'row'; box.replaceChildren(head, el('small', 'Đang quét…'));
-  document.querySelector('#mLib').classList.add('show');
-  const result = new Promise(r => done = r);
-  call('scan').then(all => {
-    const rows = (all || []).filter(x => filter(x.p));
-    const draw = () => {
-      ul.replaceChildren(...rows.filter(x => x.v === vault).map(x => {
-        const li = el('li'), c = el('input'), label = el('label'); c.type = 'checkbox'; c.checked = picked.has(x.p);
-        c.onchange = () => { c.checked ? (multi || picked.clear(), picked.add(x.p)) : picked.delete(x.p); multi || draw(); };
-        label.append(c, el('span', clean(x.p))); li.append(label); li.title = x.p; return li; }));
-      head.replaceChildren(
-        el('button', vault ? '← Thư viện' : 'Kho riêng', () => { vault = !vault; picked.clear(); draw(); }),
-        el('button', 'Chọn hết', () => { rows.filter(x => x.v === vault).forEach(x => picked.add(x.p)); draw(); }),
-        el('button', 'Mở / thêm', () => close([...picked])),
-        el('button', vault ? 'Bỏ khỏi kho' : 'Cất vào kho', async () => {
-          let fail = 0;
-          for (const p of [...picked]) {
-            const to = await call('hide', p, !vault), row = rows.find(x => x.p === p);
-            if (!to) { fail++; continue; }
-            row.p = to; row.v = !vault;
-            list.forEach(it => { if (it.path === p) it.path = to; });
-          }
-          picked.clear(); draw(); render(); toast(fail ? 'Không chuyển được ' + fail + ' file' : 'Xong');
-        }));
+// Màn hình chính: danh sách video (kiêm trình chọn file cho playlist)
+const VIDEO = /\.(mp4|mkv|webm|m4v|mov|avi|ogv|ts)$/i;
+let home, grid, bar, all = [], vault = false, done = null;
+const picked = new Set();
+const player = () => home.classList.add('off');
+const shown = () => { const q = home.querySelector('input').value.toLowerCase();
+  return all.filter(x => (done || x.v === vault) && (done || vault || VIDEO.test(x.p)) && clean(x.p).toLowerCase().includes(q)); };
+const thumbs = new IntersectionObserver(es => es.forEach(async e => {
+  if (!e.isIntersecting) return;
+  thumbs.unobserve(e.target);
+  const p = await call('thumb', e.target.title);
+  if (p) e.target.firstChild.style.backgroundImage = 'url("' + url(p) + '")';
+}));
+function draw() {
+  thumbs.disconnect();
+  grid.replaceChildren(...shown().map(x => {
+    const card = el('div'), name = clean(x.p); card.title = x.p; card.className = picked.has(x.p) ? 'sel' : '';
+    card.append(el('i'), el('span', name));
+    const select = () => { picked.has(x.p) ? picked.delete(x.p) : picked.add(x.p); card.classList.toggle('sel'); tools(); };
+    card.onclick = () => {
+      if (done || picked.size) return select();
+      const paths = shown().map(y => y.p), i = paths.indexOf(x.p);
+      list = paths.map(p => ({ path: p, name: clean(p), au: !VIDEO.test(p) })); idx = -1; player(); play(i);
     };
-    draw(); box.replaceChildren(head, ul);
-  });
-  return result;
+    card.oncontextmenu = e => { e.preventDefault(); select(); };
+    thumbs.observe(card); return card;
+  }));
+  if (!grid.children.length) grid.append(el('p', vault ? 'Kho đang trống' : 'Không có video'));
+  tools();
 }
-
-// phụ đề, ảnh, m3u không nằm trong kết quả quét nên nhập đường dẫn từ danh sách thư mục Download
+let wasOff = false;
+const finish = r => { const d = done; done = null; picked.clear(); home.classList.remove('pick'); home.classList.toggle('off', wasOff); draw(); d(r); };
+const setVault = on => { vault = on; picked.clear(); draw(); };
+async function move() {
+  let fail = 0;
+  for (const p of [...picked]) {
+    const to = await call('hide', p, !vault);
+    if (!to) { fail++; continue; }
+    const row = all.find(x => x.p === p); row.p = to; row.v = !vault;
+    list.forEach(it => { if (it.path === p) { it.path = to; } });
+  }
+  picked.clear(); draw(); render(); toast(fail ? 'Không chuyển được ' + fail + ' file' : 'Xong');
+}
+function tools() {
+  const b = done ? [el('b', 'Chọn file'), el('button', 'Hủy', () => finish([])), el('button', 'Thêm (' + picked.size + ')', () => finish([...picked]))]
+    : picked.size ? [el('b', picked.size + ' đã chọn'), el('button', 'Hủy', () => setVault(vault)), el('button', vault ? 'Bỏ khỏi kho' : 'Cất vào kho', move)]
+    : vault ? [el('button', '←', () => setVault(false)), el('b', 'Kho video ẩn')]
+    : [el('b', 'Video'), el('button', 'Kho video ẩn', () => setVault(true)), el('button', 'Playlist', () => document.querySelector('#bList').click()), el('button', '⚙', () => document.querySelector('#bSet').click())];
+  bar.replaceChildren(...b);
+}
+const refresh = async () => { all = await call('scan') || []; draw(); };
+const library = () => new Promise(r => { done?.([]); done = r; picked.clear(); wasOff = home.classList.contains('off'); home.classList.remove('off'); home.classList.add('pick'); draw(); refresh(); });
+// phụ đề, ảnh, m3u lấy từ thư mục Download
 async function choose(re) {
   const dir = '/storage/emulated/0/Download', names = (await call('list', dir) || []).filter(n => re.test(n));
   if (!names.length) { toast('Hãy chép file vào thư mục Download'); return null; }
-  const box = document.querySelector('#mLib .body'); close(null);
-  document.querySelector('#mLib').classList.add('show');
-  const r = new Promise(res => done = res);
-  box.replaceChildren(...names.map(n => el('button', n, () => close(dir + '/' + n))));
-  return r.then(x => typeof x === 'string' ? x : null);
+  const m = document.querySelector('#mLib');
+  return new Promise(res => {
+    const end = r => { m.classList.remove('show'); res(r); };
+    m.querySelector('header button').onclick = () => end(null);
+    m.querySelector('.body').replaceChildren(...names.map(n => el('button', n, () => end(dir + '/' + n))));
+    m.classList.add('show');
+  });
 }
 const plFile = id => data + '/playlists/' + id + '.json', cover = id => data + '/covers/' + id + '.jpg';
 
@@ -71,7 +89,7 @@ window.api = {
   thumbClear: () => call('delete', data + '/thumbs'),
   pathOf: () => '', alwaysOnTop() {}, setTitle() {},
   getSettings: () => get('settings.json') || {}, setSettings: s => put('settings.json', s),
-  getSession: () => get('session.json'), setSession: s => put('session.json', s),
+  getSession: () => null, setSession: s => put('session.json', s),
   plList: async () => {
     const out = [];
     for (const n of await call('list', data + '/playlists') || []) {
@@ -111,26 +129,36 @@ window.MediaMetadata ||= class {};
 Element.prototype.requestFullscreen = async () => { N.fullscreen(); document.body.classList.toggle('full'); };
 
 window.lpBack = () => {
-  if (done || document.querySelector('.modal.show')) { close(done ? [] : null); closeModals(); }
-  else if (document.body.classList.contains('full')) document.querySelector('#v').requestFullscreen();
+  const v = document.querySelector('#v');
+  if (done) finish([]);
+  else if (document.querySelector('.modal.show')) { document.querySelector('#mLib').classList.remove('show'); closeModals(); }
+  else if (document.body.classList.contains('full')) v.requestFullscreen();
+  else if (home.classList.contains('off')) { v.pause(); home.classList.remove('off'); refresh(); }
+  else if (picked.size) setVault(vault);
+  else if (vault) setVault(false);
   else S.closeToBg ? N.background() : (saveSession(), N.quit());
 };
-window.lpResume = () => call('scan');
+// quay lại app thì thoát kho ẩn
+window.lpResume = () => { if (!home.classList.contains('off')) { if (!done) vault = false; picked.clear(); refresh(); } };
 
 addEventListener('load', () => {
   const $ = s => document.querySelector(s);
   const m = el('div'); m.id = 'mLib'; m.className = 'modal';
-  m.innerHTML = '<div class="box wide"><header><b>Thư viện</b><button>✕</button></header><div class="body"></div></div>';
-  m.querySelector('header button').onclick = () => close(done ? [] : null);
+  m.innerHTML = '<div class="box wide"><header><b>Chọn file</b><button>✕</button></header><div class="body"></div></div>';
   $('#stage').append(m);
-  const b = el('button', 'Thư viện / Kho riêng', async () => { const p = await library(); if (p.length) openPaths(p); });
-  b.style.gridColumn = '1/3'; $('#tools').prepend(b);
-  $('#bPip').onclick = $('#bMini').onclick = () => N.pip();
-  $('#empty span').textContent = 'Mở Thư viện để chọn video';
-  // ẩn các mục chỉ có trên máy tính
-  for (const s of ['[data-s="onTop"]', '[data-s="globalKeys"]', '#bShotDir']) $(s).closest('label').style.display = 'none';
-  $('#hkList').previousElementSibling.style.display = 'none';
+  home = el('div'); home.id = 'home'; bar = el('header'); grid = el('main');
+  const q = el('input'); q.placeholder = 'Tìm video...'; q.oninput = draw;
+  home.append(bar, q, grid); document.body.append(home);
+  $('#v').addEventListener('play', () => { if (!done) player(); });
+  const back = el('button', '←', () => lpBack()); back.id = 'back'; $('#stage').append(back);
+  $('#bPip').onclick = () => N.pip();
+  // bỏ hẳn khỏi giao diện những thứ chỉ dùng trên máy tính
+  for (const h of document.querySelectorAll('#mSet h3')) if (h.textContent.startsWith('Phím tắt'))
+    for (let n = h; n && (n === h || n.tagName !== 'H3') && !n.querySelector('#bReset'); n = n.nextElementSibling) n.classList.add('pc');
+  for (const s of ['[data-s="onTop"]', '[data-s="restore"]', '[data-s="pvSeek"]', '[data-s="pvList"]', '#bShotDir']) $(s).closest('label').classList.add('pc');
+  for (const s of ['#bMini', '#bSide', '#bData', '#mini', '#drop']) $(s).classList.add('pc');
   $('[data-s="closeToBg"]').previousSibling.textContent = 'Nút Back đưa app xuống chạy nền';
-  call('scan');
+  draw(); refresh();
+  if (api.initial.length) player();
 });
 })();

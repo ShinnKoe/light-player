@@ -5,3 +5,17 @@
 body.full #side,body.pip #side,body.pip #bar,body.pip #top{display:none}
 body.full #stage,body.pip #stage{height:100%;flex:1}
 #mLib li{display:flex;gap:10px;align-items:center;padding:9px 0;word-break:break-word}
+.pc,#tools [data-a],#tools>button,#empty .row,#empty span{display:none!important}
+#vol{display:block}@media (orientation:portrait){#vol{display:none}}
+#home{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:10px}
+#home.off{display:none}
+#home header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#home header b{flex:1;font-size:18px}
+#home input{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px}
+#home main{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start}
+#home main div{word-break:break-word;border:2px solid transparent;border-radius:8px}
+#home main div.sel{border-color:var(--acc)}
+#home main i{display:block;aspect-ratio:16/9;border-radius:6px;background:#1c1f24 center/cover}
+#home main span{display:block;padding:4px}
+#back{position:absolute;top:8px;left:8px;z-index:3}#top{padding-left:56px}
+.modal{z-index:20!important}#toast{z-index:30}body.pip #back,body.full #back{display:none}
+#home.pick{z-index:25}
