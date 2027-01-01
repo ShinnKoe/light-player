@@ -1,5 +1,6 @@
-## Có gì mới trong 1.3.0
+## Có gì mới trong 1.4.0
 
+- Bìa playlist kiểu thư mục, chọn ảnh riêng được
 - Chặn file đội lốt video/nhạc và siết bảo mật app
 - Bảng điều khiển mini (phím `U`)
 - Nhập / xuất playlist `.m3u`
@@ -10,10 +11,14 @@
 - Nút đặt lại cài đặt về mặc định, gồm cả phím tắt
 - Ảnh chụp tự lưu vào thư mục `screenshots`, mở được từ Cài đặt
 
+- Thêm bản Android: tự quét video, kho riêng ẩn video khỏi app khác
+
 ## Sửa lỗi
 
 - `build-setup.bat` và `build-exe.bat` không còn trả mã lỗi khi build thành công
 
 ## Cài đặt
+
+Android: cài file `LightPlayer-*.apk` và cho phép "Truy cập mọi tệp".
 
 Tải file `LightPlayer-Setup-*.exe` bên dưới (nếu có nhiều file, lấy số sau cùng lớn nhất). Nếu SmartScreen cảnh báo, bấm **More info** > **Run anyway**.

@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld('api', {
   mini: (on) => ipcRenderer.send('mini', on),
   m3uImport: () => ipcRenderer.invoke('m3u-import'),
   m3uExport: (name, items) => ipcRenderer.invoke('m3u-export', name, items),
+  coverSet: (id, data) => ipcRenderer.invoke('cover-set', id, data),
+  coverPick: () => ipcRenderer.invoke('cover-pick'),
   openData: () => ipcRenderer.invoke('open-data'),
   thumbClear: () => ipcRenderer.invoke('thumb-clear'),
   background: () => ipcRenderer.send('background'),

@@ -53,7 +53,7 @@ document.addEventListener('keydown',e=>{
 $('#bShotDir').onclick=async()=>{const d=await api.pickDir();if(d){S.shotDir=d;saveSettings()}};
 $('#bShotOff').onclick=()=>{S.shotDir='';saveSettings()};
 $('#bShotOpen').onclick=()=>api.openShots();
-$('#bThumb').onclick=async()=>{await api.thumbClear();list.forEach(it=>{it.th=null;it.fail=false});render();toast('Đã xóa cache thumbnail')};
+$('#bThumb').onclick=async()=>{await api.thumbClear();thumbCache.clear();list.forEach(it=>{it.th=null;it.fail=false});render();toast('Đã xóa cache thumbnail')};
 $('#bData').onclick=()=>api.openData();
 
 /* ---------- phim tat toan he thong ---------- */
@@ -117,14 +117,59 @@ $('#sleep').onchange=e=>setSleep(e.target.value);
 /* ---------- tre phu de ---------- */
 $('#subDelay').onchange=e=>{subDelay=+e.target.value||0;if(subRaw)addSub(subRaw)};
 
+/* ---------- bia playlist: thu muc kieu Explorer ---------- */
+const thumbCache=new Map();
+async function thumbOf(file){
+  if(thumbCache.has(file))return thumbCache.get(file);
+  let url=null;
+  try{const r=await api.thumbGet(file);url=r&&r.url;
+    if(!url&&!AUDIO.test(file)){const buf=await frameThumb(file);if(buf)url=await api.thumbSave(file,buf)}}catch{}
+  if(url)thumbCache.set(file,url);
+  return url;
+}
+// Anh tu chon neu co, khong thi 2 video dau tien lay duoc anh (thu toi da 8 muc)
+async function coverImages(p){
+  if(p.cover)return [p.cover];
+  const out=[];
+  for(const f of p.items.slice(0,8)){const u=await thumbOf(f);if(u)out.push(u);if(out.length===2)break}
+  return out;
+}
+function folderIcon(p){
+  const NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('class','folder');
+  const add=(tag,attrs)=>{const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);svg.append(n);return n};
+  add('path',{d:'M14 12Q14 8 18 8H40L47 15H80Q84 15 84 19V86Q84 90 80 90H14Z',class:'f-back'});
+  const flap=()=>add('path',{d:'M14 8L38 23Q40 24 40 27V93Q40 97 36 95L16 86Q14 85 14 82Z',class:'f-flap'});
+  coverImages(p).then(urls=>{
+    // tam sau ve truoc, tam dau tien nam tren cung
+    const spots=urls.length>1?[[46,22],[28,27]]:[[34,24]];
+    [...urls].reverse().forEach((u,i)=>{const [x,y]=spots[i];
+      add('image',{href:u,x,y,width:46,height:62,preserveAspectRatio:'xMidYMid slice'});
+      add('rect',{x,y,width:46,height:62,class:'f-edge'})});
+    flap();
+  });
+  return svg;
+}
+// Thu nho anh (toi da 512px) truoc khi luu
+async function toCover(source,w,h){
+  const k=Math.min(1,512/Math.max(w,h)),c=document.createElement('canvas');
+  c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(source,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+  return blob.arrayBuffer();
+}
+async function saveCover(data){await api.coverSet(cur.id,data);await plLoad(cur.id)}
+let playingCover=null;
+
 /* ---------- playlist da luu ---------- */
 let pls=[],cur=null,delArm=0;
 const el=(tag,text,fn)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(fn)n.onclick=fn;return n};
 async function plLoad(id){pls=await api.plList();cur=pls.find(p=>p.id===id)||null;await plDraw()}
 async function plDraw(){
-  $('#plNames').replaceChildren(...pls.map(p=>{const li=el('li',p.name+' ('+p.items.length+')',()=>{cur=p;plDraw()});if(cur&&p.id===cur.id)li.className='cur';return li}));
+  $('#plNames').replaceChildren(...pls.map(p=>{const li=el('li','',()=>{cur=p;plDraw()});li.append(folderIcon(p),el('span',p.name+' ('+p.items.length+')'));if(cur&&p.id===cur.id)li.className='cur';return li}));
   $('#plHint').hidden=!!cur;$('#plEdit').hidden=!cur;if(!cur)return;
   const p=cur,isNew=!p.id;
+  $('#plHead').style.display=isNew?'none':'';
+  $('#plCover').replaceChildren(folderIcon(p));$('#coverNone').style.display=p.cover?'':'none';
   $('#plName').value=p.name;$('#plDesc').value=p.description;$('#plDel').textContent='Xóa playlist';delArm=0;
   $('#plSave').textContent=isNew?'Tạo':'Lưu tên và mô tả';
   for(const s of ['#plPlay','#plDel','#plAdd','#plItems'])$(s).style.display=isNew?'none':'';
@@ -145,7 +190,14 @@ $('#plDel').onclick=async()=>{if(!delArm){delArm=1;$('#plDel').textContent='Bấ
 $('#plCur').onclick=()=>idx>=0?plAddPaths([list[idx].path]):toast('Chưa có video đang xem');
 $('#plAll').onclick=()=>list.length?plAddPaths(list.map(x=>x.path)):toast('Danh sách đang trống');
 $('#plFiles').onclick=async()=>{const f=await api.pickFiles();if(f.length)plAddPaths(await api.expand(f,true))};
-$('#plPlay').onclick=()=>{if(cur.items.length){closeModals();openPaths(cur.items,false)}};
+$('#plPlay').onclick=()=>{if(cur.items.length){const p=cur;closeModals();openPaths(p.items,false);
+  coverImages(p).then(u=>playingCover={url:u[0],items:new Set(p.items)})}};
+$('#coverFile').onclick=async()=>{const data=await api.coverPick();if(data===null)return;
+  try{const img=await createImageBitmap(new Blob([data]));await saveCover(await toCover(img,img.width,img.height))}
+  catch{toast('Không đọc được ảnh (tối đa 20 MB)')}};
+$('#coverFrame').onclick=async()=>{if(!v.videoWidth)return toast('Chưa có video đang xem');
+  await saveCover(await toCover(v,v.videoWidth,v.videoHeight))};
+$('#coverNone').onclick=()=>saveCover(null);
 
 /* ---------- bang mini ---------- */
 let mini=false;
@@ -157,7 +209,8 @@ function drawMini(){
   const it=list[idx];
   $('#mName').textContent=it?it.name:'Chưa có bài';$('#mName').title=it?it.name:'';
   if(it&&!it.th&&!it.fail&&!it.q){it.vis=it.q=true;thQ.push(it);thPump()}
-  $('#mArt').style.backgroundImage=it?.th?`url("${it.th}")`:'';$('#mArt').textContent=it?.th?'':'♪';
+  const art=it?.th||(it&&playingCover?.items.has(it.path)?playingCover.url:'');
+  $('#mArt').style.backgroundImage=art?`url("${art}")`:'';$('#mArt').textContent=art?'':'♪';
   $('#mPlay').textContent=v.paused?'▶':'⏸';$('#mVol').value=level*100;
   $('#mSeek').value=v.duration?v.currentTime/v.duration*1000:0;
 }

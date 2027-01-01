@@ -100,6 +100,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
    <div class="body">
     <p id="plHint">Chưa chọn playlist. Bấm “Tạo playlist” để bắt đầu.</p>
     <div id="plEdit" hidden>
+     <div class="row" id="plHead"><div id="plCover"></div><div class="row" id="plCoverBtns"><button id="coverFile">Chọn ảnh</button><button id="coverFrame">Lấy khung hình đang xem</button><button id="coverNone">Bỏ bìa</button></div></div>
      <input id="plName" placeholder="Tên playlist" maxlength="80"><textarea id="plDesc" placeholder="Mô tả (tùy chọn)" rows="2" maxlength="500"></textarea>
      <div class="row"><button id="plSave">Lưu tên và mô tả</button><button id="plPlay">Phát</button><button id="plExport">Xuất .m3u</button><button id="plDel">Xóa playlist</button></div>
      <div class="row" id="plAdd"><button id="plCur">Thêm video đang xem</button><button id="plAll">Thêm cả danh sách</button><button id="plFiles">Thêm file…</button></div>
@@ -214,7 +215,9 @@ const thObs=new IntersectionObserver(es=>{for(const e of es){const it=e.target._
 function setThumb(it,url){it.th=url;const th=it._th;if(!th)return;
   const im=new Image();im.alt='';im.onload=()=>{th.prepend(im);th.classList.add('ok')};im.onerror=()=>{it.th=null;it.fail=true};im.src=url}
 const fv=document.createElement('video');fv.muted=true;fv.preload='metadata';
-function frameThumb(p){return new Promise(res=>{
+let fvChain=Promise.resolve();  // chi co mot the video an: lay khung hinh lan luot
+const frameThumb=p=>fvChain=fvChain.then(()=>frameRaw(p),()=>frameRaw(p));
+function frameRaw(p){return new Promise(res=>{
   const end=x=>{clearTimeout(to);fv.onloadedmetadata=fv.onseeked=fv.onerror=null;fv.removeAttribute('src');fv.load();res(x)};
   const to=setTimeout(()=>end(null),8000);
   fv.onerror=()=>end(null);

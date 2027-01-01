@@ -2,6 +2,7 @@
   CreateDirectory "$APPDATA\LightPlayer\playlists"
   CreateDirectory "$APPDATA\LightPlayer\thumbs"
   CreateDirectory "$APPDATA\LightPlayer\screenshots"
+  CreateDirectory "$APPDATA\LightPlayer\covers"
   ; dang ky "Open with" (khong chiem app mac dinh cua nguoi dung)
   WriteRegStr HKCU "Software\Classes\LightPlayer.Media" "" "LightPlayer Media"
   WriteRegStr HKCU "Software\Classes\LightPlayer.Media\DefaultIcon" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"
@@ -57,7 +58,7 @@
   DeleteRegValue HKCU "Software\Classes\.ts\OpenWithProgids" "LightPlayer.Media"
   ; khi cap nhat thi giu nguyen du lieu; go that moi hoi
   ${ifNot} ${isUpdated}
-    MessageBox MB_YESNO|MB_ICONQUESTION "Xoa ca du lieu LightPlayer (cai dat, playlist, thumbnail, anh chup)?" /SD IDNO IDNO giu
+    MessageBox MB_YESNO|MB_ICONQUESTION "Xoa ca du lieu LightPlayer (cai dat, playlist, thumbnail, anh chup, anh bia)?" /SD IDNO IDNO giu
     RMDir /r "$APPDATA\LightPlayer"
     giu:
   ${endIf}

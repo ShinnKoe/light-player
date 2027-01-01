@@ -1,0 +1,7 @@
+#side{width:300px}#list li i{visibility:visible;padding:8px}
+#ctl{flex-wrap:wrap}#vol{display:none}
+@media (orientation:portrait){#app{flex-direction:column}#stage{flex:none;height:42%}#side{width:100%;flex:1;min-height:0}
+ .modal{position:fixed}.pl{flex-direction:column;overflow:auto}.pl nav{width:auto;max-height:35%}}
+body.full #side,body.pip #side,body.pip #bar,body.pip #top{display:none}
+body.full #stage,body.pip #stage{height:100%;flex:1}
+#mLib li{display:flex;gap:10px;align-items:center;padding:9px 0;word-break:break-word}

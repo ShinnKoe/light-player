@@ -11,12 +11,16 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Windows
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: Windows/package-lock.json
       - run: npm ci
       - run: npm run build:setup
       - name: Dang len Release
@@ -29,7 +33,7 @@ jobs:
           $exe = "dist/LightPlayer-Setup-$ver.exe"
           $json = gh release view $tag --json assets 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag $exe --title "LightPlayer $ver" --notes-file .github/release-notes.md --target $env:GITHUB_SHA
+            gh release create $tag $exe --title "LightPlayer $ver" --notes-file ../.github/release-notes.md --target $env:GITHUB_SHA
           } else {
             # Tag da co: giu file cu, them -1, -2...
             $names = @(($json | ConvertFrom-Json).assets.name)
@@ -38,6 +42,39 @@ jobs:
             if ($n -gt 0) { Copy-Item $exe "dist/$name" }
             gh release upload $tag "dist/$name"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            gh release edit $tag --title "LightPlayer $ver" --notes-file .github/release-notes.md
+            gh release edit $tag --title "LightPlayer $ver" --notes-file ../.github/release-notes.md
           }
           exit $LASTEXITCODE
+
+  android:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/lp.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/lp.jks"
+          fi
+          gradle -p Android assembleRelease
+      - name: Dang APK len Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(jq -r .version Windows/package.json)
+          name="LightPlayer-$ver.apk"; n=0
+          names=$(gh release view "v$ver" --json assets -q '.assets[].name')
+          while grep -qxF "$name" <<< "$names"; do n=$((n+1)); name="LightPlayer-$ver-$n.apk"; done
+          cp Android/app/build/outputs/apk/release/app-release.apk "$name"
+          gh release upload "v$ver" "$name"

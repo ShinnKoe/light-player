@@ -33,3 +33,10 @@ body.mini #mini{display:flex}
 #mArt{width:64px;height:36px;flex:none;border-radius:5px;background:var(--bg) center/cover;display:flex;align-items:center;justify-content:center;color:var(--dim)}
 #mName{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mSeek{width:100%}#mVol{flex:1;min-width:0}#mini input{accent-color:var(--acc)}
+
+.folder{flex:none;width:34px;height:34px}
+.f-back{fill:#10222b;stroke:var(--acc);stroke-width:2}
+.f-flap{fill:color-mix(in srgb,var(--acc) 55%,#0b1418);stroke:var(--acc);stroke-width:2}
+.f-edge{fill:none;stroke:#000;stroke-width:1.5}
+#plHead{align-items:center;gap:14px}#plCover .folder{width:120px;height:120px}
+#plCoverBtns{flex:1}
