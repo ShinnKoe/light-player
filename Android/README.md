@@ -18,3 +18,11 @@ Dùng chung giao diện với bản Windows (`Windows/src`), thêm cầu nối K
 
     keytool -genkeypair -keystore lp.jks -alias lightplayer -keyalg RSA -validity 10000
     base64 -w0 lp.jks
+
+## Build trên Windows
+Cần một lần:
+1. JDK 17 ([Adoptium](https://adoptium.net/temurin/releases/?version=17)), bật **Set JAVA_HOME**.
+2. [Android command line tools](https://developer.android.com/studio#command-line-tools-only) (hoặc Android Studio), gói `platform-tools`, `platforms;android-35`, `build-tools;34.0.0`.
+3. [Gradle 8.9](https://services.gradle.org/distributions/gradle-8.9-bin.zip), giải nén vào `C:\Gradle`.
+
+Sau đó bấm đúp `build-apk.bat`. APK nằm ở `Android\dist\LightPlayer-x.y.z.apk`.

@@ -1,4 +1,6 @@
-## Có gì mới trong 1.5.1
+## Có gì mới trong 1.5.2
+
+- Android: chạm video để ẩn/hiện điều khiển, nút phát giữa màn hình, chạm 2 lần hai bên để tua, kéo thanh tua có xem trước
 
 - Bìa playlist kiểu thư mục, chọn ảnh riêng được
 - Chặn file đội lốt video/nhạc và siết bảo mật app
@@ -12,6 +14,7 @@
 - Ảnh chụp tự lưu vào thư mục `screenshots`, mở được từ Cài đặt
 
 - Windows: kho video ẩn, mục đang xem dở, xoay / lật / phóng to / chỉnh sáng và tương phản
+- Thêm `build-all.bat`, `build-apk.bat`; bỏ `build-exe.bat`
 - Playlist hiện thumbnail cho từng video
 - Android: mở app thấy ngay video, kho video ẩn riêng, bỏ các mục chỉ dùng trên máy tính
 

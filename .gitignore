@@ -147,3 +147,9 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+Android/.gradle/
+Android/build/
+Android/app/build/
+Android/dist/
+*.jks

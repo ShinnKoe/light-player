@@ -71,7 +71,6 @@ Nằm ở `%APPDATA%\LightPlayer` (cài đặt, phiên, playlist, thumbnail, ả
 Cần [Node.js](https://nodejs.org) LTS.
 
 - `run-dev.bat`: chạy thử.
-- `build-exe.bat`: bản chạy trực tiếp ở `dist\LightPlayer\LightPlayer.exe`.
 - `build-setup.bat`: bộ cài ở `dist\`.
 
 ## Phát hành

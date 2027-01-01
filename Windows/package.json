@@ -1,12 +1,12 @@
 {
   "name": "light-player",
   "productName": "LightPlayer",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Trinh xem video nhe dung HTML + Electron",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win dir --x64",
+    
     "build:setup": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {

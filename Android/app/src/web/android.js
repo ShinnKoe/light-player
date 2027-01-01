@@ -162,3 +162,58 @@ addEventListener('load', () => {
   if (api.initial.length) player();
 });
 })();
+
+// Cử chỉ trên video: chạm để ẩn/hiện điều khiển, chạm 2 lần hai bên để tua
+addEventListener('load', () => {
+  const stage = document.querySelector('#stage'), v = document.querySelector('#v');
+  v.onclick = v.ondblclick = null;
+  const make = (tag, id) => { const n = document.createElement(tag); n.id = id; stage.append(n); return n; };
+  const mid = make('button', 'mid'), hint = make('div', 'hint');
+  let hideT, tapT, hintT, last = 0, lastSide = 0, sum = 0;
+  const arm = () => { clearTimeout(hideT); if (!v.paused) hideT = setTimeout(() => stage.classList.add('hide'), 3000); };
+  const show = () => { stage.classList.remove('hide'); arm(); };
+  const sync = () => { mid.textContent = v.paused ? '▶' : '❚❚'; mid.hidden = !v.currentSrc; };
+  mid.onclick = () => { togglePlay(); arm(); };
+  v.addEventListener('play', () => { sync(); arm(); });
+  v.addEventListener('pause', () => { sync(); show(); });
+  v.addEventListener('loadstart', () => { sync(); show(); });
+  v.addEventListener('emptied', sync);
+  document.querySelector('#bar').addEventListener('pointerdown', () => clearTimeout(hideT));
+  document.querySelector('#bar').addEventListener('pointerup', arm);
+  stage.addEventListener('click', e => {
+    if (e.target.closest('button,input,select,a,#bar,#empty,.modal')) return;
+    const box = stage.getBoundingClientRect(), x = (e.clientX - box.left) / box.width;
+    const side = x < .4 ? -1 : x > .6 ? 1 : 0, now = Date.now();
+    const again = side && side === lastSide && now - last < (sum ? 600 : 350);
+    last = now; lastSide = side; clearTimeout(tapT);
+    if (again && v.currentSrc) {
+      sum += +S.step; seekBy(side * S.step);
+      hint.textContent = (side < 0 ? '−' : '+') + sum + 's'; hint.className = side < 0 ? 'l' : 'r';
+      clearTimeout(hintT); hintT = setTimeout(() => { hint.className = ''; sum = 0; }, 700);
+      return;
+    }
+    sum = 0; hint.className = '';
+    tapT = setTimeout(() => stage.classList.contains('hide') ? show() : stage.classList.add('hide'), 350);
+  });
+  // Android mặc định bước tua 10 giây
+  if (!(api.getSettings() || {}).step) { S.step = 10; document.querySelector('[data-s="step"]').value = '10'; }
+  sync();
+});
+
+// Kéo thanh tua: video chạy theo tới đúng đoạn, kèm khung xem trước
+addEventListener('load', () => {
+  const $ = s => document.querySelector(s), v = $('#v'), seek = $('#seek'), wrap = $('#seekwrap');
+  let dragging = false, resume = false;
+  const preview = () => {
+    const r = seek.getBoundingClientRect();
+    wrap.dispatchEvent(new MouseEvent('mousemove', { clientX: r.left + seek.value / 1000 * r.width, bubbles: true }));
+  };
+  const stop = () => {
+    if (!dragging) return;
+    dragging = false; wrap.dispatchEvent(new MouseEvent('mouseleave'));
+    if (resume) v.play();
+  };
+  seek.addEventListener('pointerdown', () => { dragging = true; resume = !v.paused; v.pause(); });
+  seek.addEventListener('input', preview);
+  for (const t of ['pointerup', 'pointercancel', 'change']) seek.addEventListener(t, stop);
+});
