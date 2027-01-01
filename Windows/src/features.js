@@ -177,9 +177,19 @@ async function plDraw(){
   $('#plItems').replaceChildren(...p.items.map((f,i)=>{
     const li=el('li');li.title=miss[i]?'Không tìm thấy file: '+f:f;if(miss[i])li.className='miss';
     const move=d=>{const j=i+d;if(j<0||j>=p.items.length)return;[p.items[i],p.items[j]]=[p.items[j],p.items[i]];plWrite()};
-    li.append(el('span',base(f)),el('button','↑',()=>move(-1)),el('button','↓',()=>move(1)),el('button','✕',()=>{p.items.splice(i,1);plWrite()}));
+    const th=el('div');th.className=AUDIO.test(f)?'th au':'th';if(!miss[i]){li._th={th,f};plSeen.observe(li)}
+    li.append(th,el('span',base(f)),el('button','↑',()=>move(-1)),el('button','↓',()=>move(1)),el('button','✕',()=>{p.items.splice(i,1);plWrite()}));
     return li}));
 }
+// thumbnail cho từng mục playlist: chỉ nạp khi cuộn tới, lần lượt từng cái
+let plChain=Promise.resolve();
+const plSeen=new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting)return;plSeen.unobserve(e.target);const {th,f}=e.target._th;
+  plChain=plChain.then(async()=>{
+    let url=(await api.thumbGet(f))?.url;
+    if(!url&&!AUDIO.test(f)){const buf=await frameThumb(f);if(buf)url=await api.thumbSave(f,buf)}
+    if(url){const im=new Image();im.alt='';im.src=url;th.append(im);th.classList.add('ok')}
+  }).catch(()=>{})}));
 async function plWrite(){try{const id=await api.plSave(cur);await plLoad(id)}catch{toast('Không lưu được playlist')}}
 function plAddPaths(paths){const n=cur.items.length;cur.items=[...new Set([...cur.items,...paths])];toast('Đã thêm '+(cur.items.length-n)+' video');plWrite()}
 $('#bList').onclick=()=>{openModal('#mPl');plLoad(cur&&cur.id)};

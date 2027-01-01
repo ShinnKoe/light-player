@@ -47,3 +47,5 @@ body.mini #mini{display:flex}
 .card i{display:block;position:relative;aspect-ratio:16/9;border-radius:6px;background:#1c1f24 center/cover}
 .card u{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
 .card span{display:block;font-size:12px;padding:4px 0;max-height:40px;overflow:hidden}
+#plItems li{display:flex;align-items:center;gap:8px;padding:4px 0}#plItems .th{width:80px;height:45px}
+#plItems li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

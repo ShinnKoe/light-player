@@ -1,4 +1,4 @@
-## Có gì mới trong 1.5.0
+## Có gì mới trong 1.5.1
 
 - Bìa playlist kiểu thư mục, chọn ảnh riêng được
 - Chặn file đội lốt video/nhạc và siết bảo mật app
@@ -12,6 +12,7 @@
 - Ảnh chụp tự lưu vào thư mục `screenshots`, mở được từ Cài đặt
 
 - Windows: kho video ẩn, mục đang xem dở, xoay / lật / phóng to / chỉnh sáng và tương phản
+- Playlist hiện thumbnail cho từng video
 - Android: mở app thấy ngay video, kho video ẩn riêng, bỏ các mục chỉ dùng trên máy tính
 
 ## Sửa lỗi
