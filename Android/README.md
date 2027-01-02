@@ -28,7 +28,7 @@ Dùng chung giao diện với bản Windows (`Windows/src`), thêm cầu nối K
 
 ## Build trên Windows
 Cần một lần:
-1. JDK 17 ([Adoptium](https://adoptium.net/temurin/releases/?version=17)), bật **Set JAVA_HOME**.
+1. JDK 17: `build-apk.bat` tự tìm, thiếu thì tự tải (không đổi Java đang cài trên máy).
 2. [Android command line tools](https://developer.android.com/studio#command-line-tools-only) (hoặc Android Studio), gói `platform-tools`, `platforms;android-35`, `build-tools;34.0.0`.
 3. Gradle 8.9: `build-apk.bat` tự tải nếu chưa có ở `C:\Gradle\gradle-8.9`.
 

@@ -22,6 +22,11 @@
 
 ## Sửa lỗi
 
+- Nhớ chế độ Lặp và Ngẫu nhiên
+- Windows: phím tắt tua `Ctrl + Alt + ← / →`
+- Windows: mở PiP thì ẩn cửa sổ chính; nút X trên PiP đóng app
+- Windows: giữ phần chỉnh hình sau khi mở lại; giảm khựng khi chuyển sang app khác
+
 - `build-setup.bat` và `build-exe.bat` không còn trả mã lỗi khi build thành công
 
 ## Cài đặt

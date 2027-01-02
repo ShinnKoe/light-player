@@ -87,7 +87,12 @@ $('#tools').append(el('button', 'Đang xem dở', showContinue), el('button', 'K
 
 /* ---------- chỉnh hình ---------- */
 const DEF_VIEW = { rot: 0, flip: 1, zoom: 100, bright: 100, contrast: 100 };
-let view = { ...DEF_VIEW };
+// phóng to, sáng, tương phản, lật: lưu trong settings.json; góc xoay: nhớ riêng từng video
+let view = { ...DEF_VIEW, ...S.view };
+const keep = () => {
+  S.view = { ...view, rot: 0 }; api.setSettings(S);
+  if (list[idx]) store.set('rot:' + list[idx].path, view.rot);
+};
 const box = el('div'); box.className = 'viewbox';
 const inputs = {};
 function apply() {
@@ -97,21 +102,34 @@ function apply() {
   v.style.filter = `brightness(${view.bright}%) contrast(${view.contrast}%)`;
   for (const k in inputs) inputs[k].value = view[k];
 }
-const rotate = () => { view.rot = (view.rot + 90) % 360; apply(); toast('Xoay ' + view.rot + '°'); };
-const reset = () => { view = { ...DEF_VIEW }; apply(); };
+const rotate = () => { view.rot = (view.rot + 90) % 360; apply(); keep(); toast('Xoay ' + view.rot + '°'); };
+const reset = () => { view = { ...DEF_VIEW }; apply(); keep(); };
 const buttons = el('div'); buttons.className = 'row';
-buttons.append(el('button', 'Xoay 90° (R)', rotate), el('button', 'Lật ngang', () => { view.flip *= -1; apply(); }), el('button', 'Đặt lại hình', reset));
+buttons.append(el('button', 'Xoay 90° (R)', rotate), el('button', 'Lật ngang', () => { view.flip *= -1; apply(); keep(); }), el('button', 'Đặt lại hình', reset));
 box.append(el('h3', 'Chỉnh hình'), buttons);
 for (const [k, text, min, max] of [['zoom', 'Phóng to', 100, 200], ['bright', 'Độ sáng', 50, 150], ['contrast', 'Tương phản', 50, 150]]) {
   const label = el('label', text), i = el('input'); i.type = 'range'; i.min = min; i.max = max;
   i.oninput = () => { view[k] = +i.value; apply(); };
+  i.onchange = keep;
   inputs[k] = i; label.append(i); box.append(label);
 }
 $('#mSet .body').prepend(box);
-v.addEventListener('loadstart', reset);
+v.addEventListener('loadstart', () => { view.rot = (list[idx] && store.get('rot:' + list[idx].path)) || 0; apply(); });
 addEventListener('resize', apply);
 document.addEventListener('keydown', e => {
   if (!modalOpen() && !e.ctrlKey && !e.altKey && e.target.id !== 'q' && e.key.toLowerCase() === 'r') rotate();
 });
 apply(); drawHome();
+
+/* ---------- PiP ---------- */
+// Nút X của PiP vừa đóng vừa tạm dừng, nút "quay lại" thì không: dựa vào đó để phân biệt
+let pausedAt = 0;
+v.addEventListener('pause', () => { pausedAt = Date.now(); });
+v.addEventListener('enterpictureinpicture', () => api.pip(true));
+v.addEventListener('leavepictureinpicture', () => setTimeout(() => {
+  if (v.paused && !v.ended && Date.now() - pausedAt < 1000) {
+    if (S.closeToBg) api.background(); // giống nút X của app
+    else { saveSession(); api.quit(); }
+  } else api.pip(false);
+}, 300));
 })();

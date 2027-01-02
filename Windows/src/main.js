@@ -23,6 +23,9 @@ const store = require('./store');
 app.commandLine.appendSwitch('enable-features', 'PlatformHEVCDecoderSupport,VaapiVideoDecoder');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
+// khong ha uu tien khi dang lam viec o app khac (tranh video bi khung)
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 Menu.setApplicationMenu(null); // khong dung dung menu mac dinh cua Electron
 
@@ -103,6 +106,8 @@ function showWindow() {
   win.show(); win.focus();
 }
 ipcMain.on('background', goBackground);
+// Dang PiP thi an cua so chinh, khoi thanh 2 bieu tuong tren thanh tac vu
+ipcMain.on('pip', (_e, on) => { if (!win) return; on ? win.hide() : showWindow(); });
 ipcMain.on('quit', () => app.quit());
 app.on('before-quit', () => { quitting = true; });
 store.register(() => win);
@@ -110,6 +115,12 @@ const hotkeys = require('./hotkeys').init(store.settings, (a) => {
   if (a !== 'bg') return cmd(a);
   tray ? showWindow() : goBackground();
 });
+// Dang lam viec o app khac: nang uu tien de video khong bi giat (Windows co the ha xuong)
+const boost = () => {
+  const os = require('os');
+  for (const m of app.getAppMetrics()) try { os.setPriority(m.pid, os.constants.priority.PRIORITY_ABOVE_NORMAL); } catch {}
+};
+app.on('browser-window-blur', boost);
 app.on('will-quit', () => require('electron').globalShortcut.unregisterAll());
 
 if (!app.requestSingleInstanceLock()) app.quit();

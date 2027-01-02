@@ -2,6 +2,7 @@
 const { ipcMain, globalShortcut } = require('electron');
 const DEFAULTS = {
   toggle: 'Control+Alt+Space', next: 'Control+Alt+N', prev: 'Control+Alt+P',
+  seekBack: 'Control+Alt+Left', seekFwd: 'Control+Alt+Right',
   volUp: 'Control+Alt+PageUp', volDown: 'Control+Alt+PageDown', mute: 'Control+Alt+M', bg: 'Control+Alt+B'
 };
 

@@ -4,8 +4,8 @@ Trình xem video và nghe nhạc nhẹ, có playlist và chạy nền.
 
 | Nền tảng | Thư mục | Trạng thái |
 |---|---|---|
-| Windows | [`Windows/`](Windows/README.md) | 1.5.1 |
-| Android | [`Android/`](Android/README.md) | 1.5.3 (Android 11 trở lên) |
+| Windows | [`Windows/`](Windows/README.md) | 1.5.3 |
+| Android | [`Android/`](Android/README.md) | 1.5.4 (Android 11 trở lên) |
 
 ## Tải về
 

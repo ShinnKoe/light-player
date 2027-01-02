@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('api', {
   coverPick: () => ipcRenderer.invoke('cover-pick'),
   openData: () => ipcRenderer.invoke('open-data'),
   thumbClear: () => ipcRenderer.invoke('thumb-clear'),
+  pip: (on) => ipcRenderer.send('pip', on),
   vaultList: () => ipcRenderer.invoke('vault-list'),
   vaultHide: (p) => ipcRenderer.invoke('vault-hide', p),
   vaultUnhide: (p) => ipcRenderer.invoke('vault-unhide', p),

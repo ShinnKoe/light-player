@@ -9,7 +9,7 @@ function setBg(on){
   if(on){closeModals();hoverStop();resetPv();if(document.pictureInPictureElement)document.exitPictureInPicture();if(document.fullscreenElement)document.exitFullscreen()}
   else thPump();
 }
-api.onCommand(c=>({toggle:togglePlay,prev,next:()=>next(false),volUp:()=>setVol(level+.05),volDown:()=>setVol(level-.05),mute:()=>{v.muted=!v.muted},bg:()=>setBg(true),fg:()=>setBg(false)})[c]?.());
+api.onCommand(c=>({toggle:togglePlay,prev,next:()=>next(false),volUp:()=>setVol(level+.05),volDown:()=>setVol(level-.05),mute:()=>{v.muted=!v.muted},seekBack:()=>seekBy(-S.step),seekFwd:()=>seekBy(+S.step),bg:()=>setBg(true),fg:()=>setBg(false)})[c]?.());
 
 /* ---------- phim media ---------- */
 function mediaInfo(it){navigator.mediaSession.metadata=new MediaMetadata({title:it.name,artist:'LightPlayer'})}
@@ -57,7 +57,7 @@ $('#bThumb').onclick=async()=>{await api.thumbClear();thumbCache.clear();list.fo
 $('#bData').onclick=()=>api.openData();
 
 /* ---------- phim tat toan he thong ---------- */
-const HK={toggle:'Phát / tạm dừng',next:'Bài sau',prev:'Bài trước',volUp:'Tăng âm lượng',volDown:'Giảm âm lượng',mute:'Tắt / bật tiếng',bg:'Ẩn xuống nền / mở lại'};
+const HK={toggle:'Phát / tạm dừng',seekBack:'Tua lùi',seekFwd:'Tua tới',next:'Bài sau',prev:'Bài trước',volUp:'Tăng âm lượng',volDown:'Giảm âm lượng',mute:'Tắt / bật tiếng',bg:'Ẩn xuống nền / mở lại'};
 let capturing=null,hkFailed=[];
 const keyText=k=>k?k.replace('Control','Ctrl').replace(/\+/g,' + '):'Chưa đặt';
 function drawHotkeys(){
@@ -101,7 +101,7 @@ $('#bReset').onclick=()=>{
   if(!resetArm){b.textContent='Bấm lần nữa để đặt lại';resetArm=setTimeout(()=>{resetArm=0;b.textContent='Đặt lại toàn bộ cài đặt'},4000);return}
   clearTimeout(resetArm);resetArm=0;b.textContent='Đặt lại toàn bộ cài đặt';
   Object.assign(S,DEF,{hotkeys:{...api.hotkeyDefaults()}});fillSettings();
-  shuffle=false;repeat=0;$('#bShuf').textContent='Ngẫu nhiên: tắt';$('#bRep').textContent='Lặp: tắt';
+  shuffle=false;repeat=0;store.set('shuffle',false);store.set('repeat',0);$('#bShuf').textContent='Ngẫu nhiên: tắt';$('#bRep').textContent='Lặp: tắt';
   applyVol(.8);v.muted=false;store.set('vol',.8);$('#side').classList.remove('hide');store.set('list',true);
   setSpeed(1);setSleep('0');subDelay=0;$('#subDelay').value=0;if(subRaw)addSub(subRaw);
   saveSettings();toast('Đã đặt lại cài đặt');

@@ -322,8 +322,11 @@ $('#bPlay').onclick=togglePlay;$('#bPrev').onclick=prev;$('#bNext').onclick=()=>
 $('#bMute').onclick=()=>{v.muted=!v.muted};$('#bAB').onclick=toggleAB;$('#bShot').onclick=shot;$('#bPip').onclick=togglePip;$('#bFull').onclick=toggleFull;
 $('#bSub').onclick=async()=>{const s=await api.pickSub();if(s)addSub(s)};
 $('#speed').onchange=e=>{v.playbackRate=+e.target.value;e.target.blur()};
-$('#bShuf').onclick=e=>{shuffle=!shuffle;e.target.textContent='Ngẫu nhiên: '+(shuffle?'bật':'tắt')};
-$('#bRep').onclick=e=>{repeat=(repeat+1)%3;e.target.textContent='Lặp: '+REP[repeat]};
+$('#bShuf').onclick=e=>{shuffle=!shuffle;store.set('shuffle',shuffle);e.target.textContent='Ngẫu nhiên: '+(shuffle?'bật':'tắt')};
+$('#bRep').onclick=e=>{repeat=(repeat+1)%3;store.set('repeat',repeat);e.target.textContent='Lặp: '+REP[repeat]};
+// nhớ chế độ lặp / ngẫu nhiên của lần trước
+shuffle=!!store.get('shuffle');repeat=store.get('repeat')||0;
+$('#bShuf').textContent='Ngẫu nhiên: '+(shuffle?'bật':'tắt');$('#bRep').textContent='Lặp: '+REP[repeat];
 $('#bClear').onclick=()=>{list=[];idx=-1;resetPv();v.removeAttribute('src');v.load();$('#top').textContent='';render()};
 $('#bSort').onclick=e=>{const cur=list[idx];list.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'})*(sortAsc?1:-1));e.target.textContent=sortAsc?'Z-A':'A-Z';sortAsc=!sortAsc;idx=list.indexOf(cur);render()};
 $('#q').oninput=e=>{filter=e.target.value;render()};

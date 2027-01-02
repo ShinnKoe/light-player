@@ -34,6 +34,7 @@ Bộ cài chưa có chữ ký số nên Windows SmartScreen có thể cảnh bá
 | `↑` / `↓` | Âm lượng |
 | `M` | Tắt / bật tiếng |
 | `R` | Xoay video 90° |
+| `Ctrl + Alt + ← / →` | Tua lùi / tới (cả khi ở ngoài app) |
 | `F` / nhấp đúp | Toàn màn hình |
 | `N` / `P` | Bài sau / trước |
 | `[` / `]` / `\` | Giảm / tăng tốc độ / về 1x |
